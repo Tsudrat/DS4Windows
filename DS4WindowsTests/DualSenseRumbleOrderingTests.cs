@@ -14,8 +14,10 @@ public class DualSenseRumbleOrderingTests
     {
         WithRecordingDs4((output, device) =>
         {
-            byte[] feedback = BuildToneFrame(60.0);
-            ApplyFeedback(output, feedback);
+            foreach (byte[] feedback in BuildToneFrames(60.0, 18))
+            {
+                ApplyFeedback(output, feedback);
+            }
 
             Assert.IsTrue(device.RumbleCalls > 0, "The PCM frame did not reach the physical rumble path.");
             Assert.IsTrue(device.LastLeftHeavySlow > device.LastRightLightFast,
@@ -29,8 +31,10 @@ public class DualSenseRumbleOrderingTests
     {
         WithRecordingDs4((output, device) =>
         {
-            byte[] feedback = BuildToneFrame(750.0);
-            ApplyFeedback(output, feedback);
+            foreach (byte[] feedback in BuildToneFrames(750.0, 18))
+            {
+                ApplyFeedback(output, feedback);
+            }
 
             Assert.IsTrue(device.RumbleCalls > 0, "The PCM frame did not reach the physical rumble path.");
             Assert.IsTrue(device.LastRightLightFast > device.LastLeftHeavySlow,
@@ -39,20 +43,27 @@ public class DualSenseRumbleOrderingTests
         });
     }
 
-    private static byte[] BuildToneFrame(double frequencyHz)
+    private static byte[][] BuildToneFrames(double frequencyHz, int frameCount)
     {
-        byte[] feedback = new byte[ViiperOutDevice.DualSenseAtomicFeedbackLength];
+        byte[][] frames = new byte[frameCount][];
+        double phase = 0.0;
+        double phaseStep = 2.0 * Math.PI * frequencyHz / 3000.0;
         const int combinedCarrierOffset = 76;
-        feedback[combinedCarrierOffset] = 0x36;
         int sampleOffset = combinedCarrierOffset + 78;
-        for (int sample = 0; sample < 32; sample++)
+        for (int frameIndex = 0; frameIndex < frameCount; frameIndex++)
         {
-            double radians = 2.0 * Math.PI * frequencyHz * sample / 3000.0;
-            byte value = unchecked((byte)(sbyte)Math.Round(Math.Sin(radians) * 80.0));
-            feedback[sampleOffset + sample * 2] = value;
-            feedback[sampleOffset + sample * 2 + 1] = value;
+            byte[] feedback = new byte[ViiperOutDevice.DualSenseAtomicFeedbackLength];
+            feedback[combinedCarrierOffset] = 0x36;
+            for (int sample = 0; sample < 32; sample++)
+            {
+                byte value = unchecked((byte)(sbyte)Math.Round(Math.Sin(phase) * 80.0));
+                feedback[sampleOffset + sample * 2] = value;
+                feedback[sampleOffset + sample * 2 + 1] = value;
+                phase += phaseStep;
+            }
+            frames[frameIndex] = feedback;
         }
-        return feedback;
+        return frames;
     }
 
     private static void ApplyFeedback(ViiperOutDevice output, byte[] feedback) =>

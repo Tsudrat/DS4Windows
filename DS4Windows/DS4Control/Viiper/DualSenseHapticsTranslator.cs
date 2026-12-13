@@ -4,9 +4,8 @@ using DS4Windows.Switch2;
 namespace DS4Windows
 {
     /// <summary>
-    /// Reduces DualSense 3 kHz stereo haptics PCM to the two bounded rumble
-    /// motors available on a DualShock 4. Low-frequency energy drives the
-    /// heavy motor; rapid sample changes drive the light motor.
+    /// Shared parsing and analysis helpers for DualSense 3 kHz stereo haptics
+    /// PCM carried by legacy and combined Bluetooth output reports.
     /// </summary>
     public static class DualSenseHapticsTranslator
     {
@@ -15,35 +14,44 @@ namespace DS4Windows
         private const int CombinedHapticsOffset = 78;
         private const byte MinimumMotorValue = 8;
 
-        public static void Translate(byte[] feedback, int feedbackLength,
-            int reportOffset, out byte lightFast, out byte heavySlow)
+        internal static bool TryGetHapticsSampleOffset(byte[] feedback,
+            int feedbackLength, int reportOffset, out int sampleOffset)
+        {
+            sampleOffset = -1;
+            if (feedback == null || feedbackLength < 0 ||
+                feedbackLength > feedback.Length || reportOffset < 0 ||
+                reportOffset >= feedbackLength)
+            {
+                return false;
+            }
+
+            sampleOffset = feedback[reportOffset] switch
+            {
+                0x32 => reportOffset + LegacyHapticsOffset,
+                0x36 => reportOffset + CombinedHapticsOffset,
+                _ => -1,
+            };
+            return sampleOffset >= 0 &&
+                sampleOffset + HapticsSampleLength <= feedbackLength;
+        }
+
+        // Packet-local scalar reduction used only where a canonical actuator
+        // state is required. Conventional two-motor output uses the stateful
+        // DSP core instead of this intentionally stateless fallback.
+        internal static void TranslatePacketLocalScalar(byte[] feedback,
+            int feedbackLength, int reportOffset,
+            out byte lightFast, out byte heavySlow)
         {
             // V5 compact feedback keeps the DualSense-compatible motors in
             // wire order: small/right first, large/left second.
-            lightFast = feedback != null && feedbackLength > 0 ? feedback[0] :
+            bool validLength = feedback != null && feedbackLength >= 0 &&
+                feedbackLength <= feedback.Length;
+            lightFast = validLength && feedbackLength > 0 ? feedback[0] :
                 (byte)0;
-            heavySlow = feedback != null && feedbackLength > 1 ? feedback[1] :
+            heavySlow = validLength && feedbackLength > 1 ? feedback[1] :
                 (byte)0;
-            if (feedback == null || reportOffset < 0 || reportOffset >= feedbackLength)
-            {
-                return;
-            }
-
-            int sampleOffset;
-            switch (feedback[reportOffset])
-            {
-                case 0x32:
-                    sampleOffset = reportOffset + LegacyHapticsOffset;
-                    break;
-                case 0x36:
-                    sampleOffset = reportOffset + CombinedHapticsOffset;
-                    break;
-                default:
-                    return;
-            }
-
-            if (sampleOffset < 0 ||
-                sampleOffset + HapticsSampleLength > feedbackLength)
+            if (!TryGetHapticsSampleOffset(feedback, feedbackLength,
+                    reportOffset, out int sampleOffset))
             {
                 return;
             }
@@ -93,21 +101,8 @@ namespace DS4Windows
         {
             left = default;
             right = default;
-            if (feedback == null || feedbackLength < 0 ||
-                feedbackLength > feedback.Length || reportOffset < 0 ||
-                reportOffset >= feedbackLength)
-            {
-                return false;
-            }
-
-            int sampleOffset = feedback[reportOffset] switch
-            {
-                0x32 => reportOffset + LegacyHapticsOffset,
-                0x36 => reportOffset + CombinedHapticsOffset,
-                _ => -1,
-            };
-            if (sampleOffset < 0 ||
-                sampleOffset + HapticsSampleLength > feedbackLength)
+            if (!TryGetHapticsSampleOffset(feedback, feedbackLength,
+                    reportOffset, out int sampleOffset))
             {
                 return false;
             }

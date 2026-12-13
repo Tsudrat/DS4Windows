@@ -22,6 +22,7 @@ using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 using Concentus;
+using DS4Windows.Haptics;
 using DS4Windows.InputDevices;
 using DS4Windows.Switch2;
 using SBC;
@@ -335,6 +336,10 @@ namespace DS4Windows
         // source to the newest desired state before returning.
         private long microphoneControlEpoch;
         private readonly object legacyDualSenseRumbleLock = new object();
+        private readonly object pcmRumbleConverterLock = new object();
+        private readonly DualSensePcmRumbleConverter pcmRumbleConverter = new();
+        private DS4Device pcmRumbleConverterDevice;
+        private long pcmRumbleConverterStreamGeneration;
         private readonly object legacyJoyConFeedbackGate = new();
         private readonly NintendoDualSenseRumbleSourceState legacyJoyConDualSenseRumbleSource = new();
         private readonly AutoResetEvent writerSignal = new AutoResetEvent(false);
@@ -4288,11 +4293,17 @@ namespace DS4Windows
                                         feedbackOffset,
                                         atomicFeedbackScratch, 0,
                                         atomicFeedbackLength);
-                                    ApplyFeedback(atomicFeedbackScratch,
-                                        atomicFeedbackLength,
-                                        targetDeviceIndex,
-                                        freshNativeOutput: false,
-                                        nativeOutputStreamGeneration: streamItemGeneration);
+                                    if (!activeStreamSupportsRealtimeHaptics)
+                                    {
+                                        // The realtime lane carries the same rear PCM
+                                        // generation earlier. Applying the paired atomic
+                                        // copy as well would advance the stateful DSP twice.
+                                        ApplyFeedback(atomicFeedbackScratch,
+                                            atomicFeedbackLength,
+                                            targetDeviceIndex,
+                                            freshNativeOutput: false,
+                                            nativeOutputStreamGeneration: streamItemGeneration);
+                                    }
                                     Buffer.BlockCopy(payload,
                                         speakerPcmOffset, payload, 0,
                                         speakerPcmLength);
@@ -7142,8 +7153,9 @@ namespace DS4Windows
                                 feedback[DualSenseCombinedBluetoothReportOffset] == 0x36 ?
                                     DualSenseCombinedBluetoothReportOffset :
                                     DualSenseBluetoothHapticsReportOffset;
-                            DualSenseHapticsTranslator.Translate(feedback, feedbackLength,
-                                hapticsReportOffset, out lightFast, out heavySlow);
+                            ApplyExperimentalPcmRumbleConversion(device,
+                                feedback, feedbackLength, hapticsReportOffset,
+                                nativeOutputStreamGeneration, ref lightFast, ref heavySlow);
                         }
 
                         if (device is DualSenseDevice ||
@@ -7798,7 +7810,7 @@ namespace DS4Windows
                             0x36 ?
                         DualSenseCombinedBluetoothReportOffset :
                         DualSenseBluetoothHapticsReportOffset;
-                    DualSenseHapticsTranslator.Translate(feedback,
+                    DualSenseHapticsTranslator.TranslatePacketLocalScalar(feedback,
                         feedbackLength, hapticsReportOffset, out lightFast,
                         out heavySlow);
                     break;
@@ -8679,6 +8691,35 @@ namespace DS4Windows
             hash.Add(effect?.StartPercent ?? 0);
             hash.Add(effect?.WallPercent ?? 0);
             hash.Add(effect?.ForcePercent ?? 0);
+        }
+
+        private void ApplyExperimentalPcmRumbleConversion(DS4Device device,
+            byte[] feedback, int feedbackLength, int reportOffset,
+            long nativeOutputStreamGeneration,
+            ref byte lightFast, ref byte heavySlow)
+        {
+            if (!DualSenseHapticsTranslator.TryGetHapticsSampleOffset(
+                    feedback, feedbackLength, reportOffset, out int sampleOffset))
+            {
+                return;
+            }
+
+            lock (pcmRumbleConverterLock)
+            {
+                if (!ReferenceEquals(pcmRumbleConverterDevice, device) ||
+                    pcmRumbleConverterStreamGeneration != nativeOutputStreamGeneration)
+                {
+                    pcmRumbleConverter.Reset();
+                    pcmRumbleConverterDevice = device;
+                    pcmRumbleConverterStreamGeneration = nativeOutputStreamGeneration;
+                }
+
+                PcmRumbleOutput output = pcmRumbleConverter.ProcessInterleavedFrame(
+                    feedback.AsSpan(sampleOffset,
+                        DualSensePcmRumbleConverter.InterleavedFrameLength));
+                heavySlow = Math.Max(heavySlow, output.HeavySlow);
+                lightFast = Math.Max(lightFast, output.LightFast);
+            }
         }
 
         private bool ShouldApplyLegacyDualSenseRumble(DS4Device device,
