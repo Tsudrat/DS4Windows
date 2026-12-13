@@ -13,7 +13,7 @@ public class DualSensePcmRumbleConverterTests
 
         Assert.IsTrue(output.HeavySlow > output.LightFast,
             $"60 Hz energy routed heavy={output.HeavySlow}, light={output.LightFast}.");
-        Assert.AreEqual((byte)233, output.HeavySlow);
+        Assert.AreEqual((byte)230, output.HeavySlow);
         Assert.AreEqual((byte)0, output.LightFast);
     }
 

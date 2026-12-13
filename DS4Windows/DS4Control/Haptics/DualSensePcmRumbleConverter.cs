@@ -30,7 +30,7 @@ namespace DS4Windows.Haptics
         public const int SamplesPerChannelPerFrame = 32;
         public const int InterleavedFrameLength = SamplesPerChannelPerFrame * 2;
 
-        private const double CrossoverHz = 110.0;
+        private const double CrossoverHz = 120.0;
         private const double FrameMs = SamplesPerChannelPerFrame * 1000.0 / SampleRate;
         private const double NoiseGate = 0.004;
         private const double Gain = 2.0;
@@ -88,7 +88,7 @@ namespace DS4Windows.Haptics
                 }
             }
             attack = 1.0 - Math.Exp(-FrameMs / 3.0);
-            release = 1.0 - Math.Exp(-FrameMs / 18.0);
+            release = 1.0 - Math.Exp(-FrameMs / 12.0);
             slowAttack = 1.0 - Math.Exp(-FrameMs / 55.0);
             fastAttack = 1.0 - Math.Exp(-FrameMs / 4.0);
         }
