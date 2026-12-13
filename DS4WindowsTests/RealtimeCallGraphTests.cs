@@ -790,8 +790,8 @@ namespace DS4WindowsTests
                 "Root-hub target resolution must occur before the capture " +
                 "commit acquires the trace snapshot lock.");
             string binding = Extract(source,
-                "private void PublishPhysicalControllerBinding(",
-                "public override void Connect()");
+                "private (DS4Device ControllerDevice, long BindingRevision)",
+                "private static DS4Device ResolvePhysicalController(");
             StringAssert.Contains(binding,
                 "lock (feedbackCallbackAdmissionLock)");
             StringAssert.Contains(binding,
@@ -799,9 +799,37 @@ namespace DS4WindowsTests
             StringAssert.Contains(binding,
                 "publishedPhysicalControllerTargetDevice");
             StringAssert.Contains(binding,
-                "targetDevice = ResolvePhysicalControllerTarget(deviceIndex)");
+                "controllerDevice = ResolvePhysicalController(deviceIndex)");
             StringAssert.Contains(source,
-                "PublishPhysicalControllerBinding(device);");
+                "EnsurePhysicalControllerBindingPublished(device);");
+        }
+
+        [TestMethod]
+        public void DualSenseRumbleCapturesBindingRevisionBeforeTargetResolution()
+        {
+            string source = File.ReadAllText(FindRepositoryFile(
+                "DS4Windows", "DS4Control", "Viiper",
+                "ViiperOutDevice.cs"));
+            string applyFeedback = Extract(source,
+                "private void ApplyFeedback(byte[] feedback, int feedbackLength,",
+                "private void EnqueueXboxOnePhysicalOutputSuppression(");
+            int revisionCapture = applyFeedback.IndexOf(
+                "long targetBindingRevision = Interlocked.Read(",
+                System.StringComparison.Ordinal);
+            int targetResolution = applyFeedback.IndexOf(
+                "int deviceIndex = Volatile.Read(ref lastInputDeviceIndex)",
+                System.StringComparison.Ordinal);
+            int compositorApply = applyFeedback.IndexOf(
+                "dualSenseRumbleCompositor.Apply(",
+                System.StringComparison.Ordinal);
+
+            Assert.IsTrue(revisionCapture >= 0 &&
+                targetResolution > revisionCapture,
+                "The binding revision must be captured before the feedback target so a stale coherent snapshot is rejected.");
+            Assert.IsTrue(compositorApply > targetResolution,
+                "The test did not find the compositor handoff.");
+            StringAssert.Contains(applyFeedback,
+                "targetBindingRevision,");
         }
 
         [TestMethod]

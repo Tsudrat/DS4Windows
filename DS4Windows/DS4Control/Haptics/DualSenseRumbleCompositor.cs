@@ -28,6 +28,9 @@ namespace DS4Windows.Haptics
     /// deduplication cache.
     /// </summary>
     /// <remarks>
+    /// Physical target ownership is ordered by binding revision independently
+    /// of stream generation, so delayed feedback cannot move ownership back
+    /// to a controller rebound while that feedback was in flight.
     /// Device-local auto-stop is deliberately not observed as a state input:
     /// scalar feedback cannot distinguish a fresh identical command from a
     /// repeated retained one. Until the device exposes an explicit stop
@@ -52,6 +55,7 @@ namespace DS4Windows.Haptics
         private object target;
         private int targetIndex = -1;
         private long streamGeneration;
+        private long targetBindingRevision;
         private byte compatibilityLightFast;
         private byte compatibilityHeavySlow;
         private byte pcmLightFast;
@@ -88,6 +92,7 @@ namespace DS4Windows.Haptics
 
         internal RumbleComposition Apply(object nextTarget,
             int nextTargetIndex, long nextStreamGeneration,
+            long nextTargetBindingRevision,
             byte compatibilityLightFast, byte compatibilityHeavySlow,
             ReadOnlySpan<byte> pcmFrame)
         {
@@ -95,13 +100,14 @@ namespace DS4Windows.Haptics
 
             lock (sync)
             {
-                if (target != null && nextStreamGeneration < streamGeneration)
+                if (nextStreamGeneration < streamGeneration ||
+                    nextTargetBindingRevision < targetBindingRevision)
                 {
                     return CurrentCompositionLocked();
                 }
 
                 PrepareTargetLocked(nextTarget, nextTargetIndex,
-                    nextStreamGeneration);
+                    nextStreamGeneration, nextTargetBindingRevision);
                 this.compatibilityLightFast = compatibilityLightFast;
                 this.compatibilityHeavySlow = compatibilityHeavySlow;
 
@@ -152,12 +158,14 @@ namespace DS4Windows.Haptics
             }
         }
 
-        internal void Retarget(object nextTarget, int nextTargetIndex)
+        internal void Retarget(object nextTarget, int nextTargetIndex,
+            long nextTargetBindingRevision)
         {
             lock (sync)
             {
                 if (ReferenceEquals(target, nextTarget) &&
-                    targetIndex == nextTargetIndex)
+                    targetIndex == nextTargetIndex &&
+                    targetBindingRevision == nextTargetBindingRevision)
                 {
                     return;
                 }
@@ -166,6 +174,7 @@ namespace DS4Windows.Haptics
                 ClearPcmLeaseLocked();
                 target = nextTarget;
                 targetIndex = nextTargetIndex;
+                targetBindingRevision = nextTargetBindingRevision;
             }
         }
 
@@ -207,6 +216,7 @@ namespace DS4Windows.Haptics
                 target = null;
                 targetIndex = -1;
                 streamGeneration = 0;
+                targetBindingRevision = 0;
                 compatibilityLightFast = 0;
                 compatibilityHeavySlow = 0;
                 publishedLightFast = 0;
@@ -217,16 +227,19 @@ namespace DS4Windows.Haptics
         }
 
         private void PrepareTargetLocked(object nextTarget,
-            int nextTargetIndex, long nextStreamGeneration)
+            int nextTargetIndex, long nextStreamGeneration,
+            long nextTargetBindingRevision)
         {
             bool sameTarget = ReferenceEquals(target, nextTarget) &&
                 targetIndex == nextTargetIndex;
-            if (sameTarget && streamGeneration == nextStreamGeneration)
+            bool sameOwnership = sameTarget &&
+                targetBindingRevision == nextTargetBindingRevision;
+            if (sameOwnership && streamGeneration == nextStreamGeneration)
             {
                 return;
             }
 
-            bool targetChanged = !sameTarget;
+            bool targetChanged = !sameOwnership;
             if (targetChanged)
             {
                 ReleaseTargetLocked();
@@ -239,6 +252,7 @@ namespace DS4Windows.Haptics
             target = nextTarget;
             targetIndex = nextTargetIndex;
             streamGeneration = nextStreamGeneration;
+            targetBindingRevision = nextTargetBindingRevision;
             if (targetChanged)
             {
                 publicationKnown = false;

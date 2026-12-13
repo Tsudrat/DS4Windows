@@ -509,6 +509,7 @@ namespace DS4Windows
         private DateTime lastMicrophoneHealthLogUtc = DateTime.MinValue;
         private int lastInputDeviceIndex = -1;
         private DualSenseDevice publishedPhysicalControllerTargetDevice;
+        private DS4Device publishedPhysicalControllerDevice;
         private int submitFailureLogged;
         private int microphoneUnavailableLogged;
         private int microphoneNoiseSuppressionUnavailableLogged;
@@ -1094,14 +1095,10 @@ namespace DS4Windows
             {
                 ReleaseTriggerLabRumbleOverrides(previousDeviceIndex);
             }
-            DS4Device nextRumbleTarget = null;
-            if (Program.rootHub != null && deviceIndex >= 0 &&
-                deviceIndex < Program.rootHub.DS4Controllers.Length)
-            {
-                nextRumbleTarget = Program.rootHub.DS4Controllers[deviceIndex];
-            }
-            dualSenseRumbleCompositor.Retarget(nextRumbleTarget, deviceIndex);
-            PublishPhysicalControllerBinding(deviceIndex);
+            (DS4Device nextRumbleTarget, long targetBindingRevision) =
+                PublishPhysicalControllerBinding(deviceIndex);
+            dualSenseRumbleCompositor.Retarget(nextRumbleTarget, deviceIndex,
+                targetBindingRevision);
             ApproveHapticsConverterTarget(converterTarget);
             if (connected)
             {
@@ -1111,44 +1108,66 @@ namespace DS4Windows
             }
         }
 
-        private void PublishPhysicalControllerBinding(int deviceIndex)
+        private void EnsurePhysicalControllerBindingPublished(int deviceIndex)
         {
-            DualSenseDevice targetDevice = ResolvePhysicalControllerTarget(
-                deviceIndex);
+            DS4Device controllerDevice = ResolvePhysicalController(deviceIndex);
+            DualSenseDevice targetDevice = controllerDevice as DualSenseDevice;
             if (Volatile.Read(ref lastInputDeviceIndex) == deviceIndex &&
                 ReferenceEquals(Volatile.Read(
                     ref publishedPhysicalControllerTargetDevice),
-                    targetDevice))
+                    targetDevice) &&
+                ReferenceEquals(Volatile.Read(
+                    ref publishedPhysicalControllerDevice),
+                    controllerDevice))
             {
                 return;
             }
 
+            PublishPhysicalControllerBinding(deviceIndex);
+        }
+
+        private (DS4Device ControllerDevice, long BindingRevision)
+            PublishPhysicalControllerBinding(int deviceIndex)
+        {
+            long bindingRevision;
+            DS4Device controllerDevice;
             // A visual-release commit uses this same short admission boundary.
             // The old physical target therefore either receives the release
             // before this binding change, or the exact-target recheck rejects
             // it after the change. Publish the exact object as well as its
             // slot: a reconnect may replace A with B in the same array index.
-            // The 1 kHz input path locks only on a real slot or identity
-            // transition.
             lock (feedbackCallbackAdmissionLock)
             {
-                targetDevice = ResolvePhysicalControllerTarget(deviceIndex);
+                controllerDevice = ResolvePhysicalController(deviceIndex);
+                DualSenseDevice targetDevice = controllerDevice as DualSenseDevice;
                 if (Volatile.Read(ref lastInputDeviceIndex) != deviceIndex ||
                     !ReferenceEquals(Volatile.Read(
                         ref publishedPhysicalControllerTargetDevice),
-                        targetDevice))
+                        targetDevice) ||
+                    !ReferenceEquals(Volatile.Read(
+                        ref publishedPhysicalControllerDevice),
+                        controllerDevice))
                 {
                     Volatile.Write(ref lastInputDeviceIndex, deviceIndex);
                     Volatile.Write(
                         ref publishedPhysicalControllerTargetDevice,
                         targetDevice);
-                    Interlocked.Increment(ref physicalControllerBindingRevision);
+                    Volatile.Write(
+                        ref publishedPhysicalControllerDevice,
+                        controllerDevice);
+                    bindingRevision = Interlocked.Increment(
+                        ref physicalControllerBindingRevision);
+                }
+                else
+                {
+                    bindingRevision = Interlocked.Read(
+                        ref physicalControllerBindingRevision);
                 }
             }
+            return (controllerDevice, bindingRevision);
         }
 
-        private static DualSenseDevice ResolvePhysicalControllerTarget(
-            int deviceIndex)
+        private static DS4Device ResolvePhysicalController(int deviceIndex)
         {
             if (Program.rootHub == null || deviceIndex < 0 ||
                 deviceIndex >= Program.rootHub.DS4Controllers.Length)
@@ -1156,9 +1175,12 @@ namespace DS4Windows
                 return null;
             }
 
-            return Program.rootHub.DS4Controllers[deviceIndex] as
-                DualSenseDevice;
+            return Program.rootHub.DS4Controllers[deviceIndex];
         }
+
+        private static DualSenseDevice ResolvePhysicalControllerTarget(
+            int deviceIndex) =>
+            ResolvePhysicalController(deviceIndex) as DualSenseDevice;
 
         private readonly object audioEndpointNamesGate = new object();
         private ViiperAudioEndpointNames audioEndpointNames;
@@ -1275,11 +1297,14 @@ namespace DS4Windows
             Volatile.Write(ref microphoneNoiseSuppressionUnavailableLogged, 0);
             Volatile.Write(ref microphoneProcessingFailureLogged, 0);
             Volatile.Write(ref microphoneMuted, 0);
+            DS4Device preparedPhysicalController = ResolvePhysicalController(
+                preparedPhysicalControllerIndex);
             Volatile.Write(ref lastInputDeviceIndex,
                 preparedPhysicalControllerIndex);
             Volatile.Write(ref publishedPhysicalControllerTargetDevice,
-                ResolvePhysicalControllerTarget(
-                    preparedPhysicalControllerIndex));
+                preparedPhysicalController as DualSenseDevice);
+            Volatile.Write(ref publishedPhysicalControllerDevice,
+                preparedPhysicalController);
             Interlocked.Exchange(ref streamRecoveryAttempts, 0);
             Interlocked.Exchange(ref replacedPendingPacketCount, 0);
             Interlocked.Exchange(ref submittedPacketCount, 0);
@@ -2207,6 +2232,8 @@ namespace DS4Windows
                 feedbackDispatchStopRequested = true;
                 Volatile.Write(ref publishedPhysicalControllerTargetDevice,
                     null);
+                Volatile.Write(ref publishedPhysicalControllerDevice,
+                    null);
             }
             Interlocked.Exchange(ref batteryStatusBridge, null)?.Dispose();
             StopSwitch2RuntimeStatusBridge();
@@ -2848,7 +2875,7 @@ namespace DS4Windows
                 {
                     return;
                 }
-                PublishPhysicalControllerBinding(device);
+                EnsurePhysicalControllerBindingPublished(device);
                 bool current = usesXbox360EgressScheduler ?
                     IsXbox360PublicationLifecycleCurrent(orderedLease) :
                     usesXboxOneEgressScheduler ?
@@ -2861,7 +2888,7 @@ namespace DS4Windows
             }
             else
             {
-                PublishPhysicalControllerBinding(device);
+                EnsurePhysicalControllerBindingPublished(device);
                 if (!Volatile.Read(ref connected))
                 {
                     return;
@@ -6977,6 +7004,8 @@ namespace DS4Windows
                 IsUnsupportedEdgeNativeOutput(viiperType, feedback, feedbackLength))
                 return;
 
+            long targetBindingRevision = Interlocked.Read(
+                ref physicalControllerBindingRevision);
             int deviceIndex = Volatile.Read(ref lastInputDeviceIndex);
             if ((expectedDeviceIndex >= 0 &&
                     expectedDeviceIndex != deviceIndex) ||
@@ -7176,6 +7205,7 @@ namespace DS4Windows
                             RumbleComposition composition =
                                 dualSenseRumbleCompositor.Apply(device, deviceIndex,
                                     nativeOutputStreamGeneration,
+                                    targetBindingRevision,
                                     lightFast, heavySlow, pcmFrame);
                             lightFast = composition.LightFast;
                             heavySlow = composition.HeavySlow;
