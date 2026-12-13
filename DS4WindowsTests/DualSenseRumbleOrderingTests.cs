@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using DS4Windows;
@@ -43,7 +44,35 @@ public class DualSenseRumbleOrderingTests
         });
     }
 
-    private static byte[][] BuildToneFrames(double frequencyHz, int frameCount)
+    [TestMethod]
+    public void ExpiredPcmRumbleStopsWithoutDroppingCompatibilityRumble()
+    {
+        WithRecordingDs4((output, device) =>
+        {
+            foreach (byte[] feedback in BuildToneFrames(750.0, 18,
+                         lightFast: 33, heavySlow: 22))
+            {
+                ApplyFeedback(output, feedback);
+            }
+
+            Assert.IsTrue(device.RumbleCalls > 0, "The PCM frame did not reach the physical rumble path.");
+            Assert.IsTrue(device.LastRightLightFast > 33,
+                "The test setup did not create a PCM contribution above the compatibility floor.");
+            long expiredTimestamp = Stopwatch.GetTimestamp() - Stopwatch.Frequency;
+            SetField(typeof(ViiperOutDevice), output,
+                "pcmRumbleLastFrameTimestamp", expiredTimestamp);
+            typeof(ViiperOutDevice).GetMethod("ExpireInactivePcmRumble", PrivateInstance)!
+                .Invoke(output, null);
+
+            Assert.AreEqual((byte)33, device.LastRightLightFast,
+                "Expiry dropped the compatibility light-motor command.");
+            Assert.AreEqual((byte)22, device.LastLeftHeavySlow,
+                "Expiry dropped the compatibility heavy-motor command.");
+        });
+    }
+
+    private static byte[][] BuildToneFrames(double frequencyHz, int frameCount,
+        byte lightFast = 0, byte heavySlow = 0)
     {
         byte[][] frames = new byte[frameCount][];
         double phase = 0.0;
@@ -53,6 +82,8 @@ public class DualSenseRumbleOrderingTests
         for (int frameIndex = 0; frameIndex < frameCount; frameIndex++)
         {
             byte[] feedback = new byte[ViiperOutDevice.DualSenseAtomicFeedbackLength];
+            feedback[0] = lightFast;
+            feedback[1] = heavySlow;
             feedback[combinedCarrierOffset] = 0x36;
             for (int sample = 0; sample < 32; sample++)
             {
@@ -76,6 +107,7 @@ public class DualSenseRumbleOrderingTests
         ControlService previousHub = Program.rootHub;
         bool previousInverse = Global.InverseRumbleMotors[0];
         bool previousOutputEnabled = Global.EnableOutputDataToDS4[0];
+        byte previousRumbleBoost = Global.RumbleBoost[0];
         using AudioHapticsService audio = new();
         try
         {
@@ -87,6 +119,7 @@ public class DualSenseRumbleOrderingTests
             Program.rootHub = hub;
             Global.InverseRumbleMotors[0] = false;
             Global.EnableOutputDataToDS4[0] = true;
+            Global.RumbleBoost[0] = 100;
 
             var output = new ViiperOutDevice(OutContType.None, ViiperVirtualDeviceType.DualSense);
             SetField(typeof(ViiperOutDevice), output, "lastInputDeviceIndex", 0);
@@ -97,6 +130,7 @@ public class DualSenseRumbleOrderingTests
             Program.rootHub = previousHub;
             Global.InverseRumbleMotors[0] = previousInverse;
             Global.EnableOutputDataToDS4[0] = previousOutputEnabled;
+            Global.RumbleBoost[0] = previousRumbleBoost;
         }
     }
 
