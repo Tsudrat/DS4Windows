@@ -7790,8 +7790,8 @@ namespace DS4Windows
                     {
                         return false;
                     }
-                    lightFast = feedback[1];
-                    heavySlow = feedback[0];
+                    lightFast = feedback[0];
+                    heavySlow = feedback[1];
                     int hapticsReportOffset = feedbackLength >=
                             DualSenseCombinedExtendedFeedbackLength &&
                         feedback[DualSenseCombinedBluetoothReportOffset] ==
