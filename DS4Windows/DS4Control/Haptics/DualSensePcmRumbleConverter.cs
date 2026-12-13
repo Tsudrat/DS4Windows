@@ -30,23 +30,21 @@ namespace DS4Windows.Haptics
         public const int SamplesPerChannelPerFrame = 32;
         public const int InterleavedFrameLength = SamplesPerChannelPerFrame * 2;
 
-        private const double CrossoverHz = 90.0;
+        private const double CrossoverHz = 110.0;
         private const double FrameMs = SamplesPerChannelPerFrame * 1000.0 / SampleRate;
         private const double NoiseGate = 0.004;
         private const double Gain = 2.0;
-        private const double Gamma = 0.65;
-        private const int EnergyWindow = 3;
+        private const double Gamma = 0.75;
+        private const double PulseGain = 3.0;
+        private const double MaskRatio = 0.35;
+        private const double FeedforwardGain = 0.35;
 
-        private readonly BiquadFilter[] lowPass;
-        private readonly BiquadFilter[] highPass;
-        private readonly double[] lowHistoryLeft = new double[EnergyWindow];
-        private readonly double[] lowHistoryRight = new double[EnergyWindow];
-        private readonly double[] highHistoryLeft = new double[EnergyWindow];
-        private readonly double[] highHistoryRight = new double[EnergyWindow];
-        private readonly double[] totalHistoryLeft = new double[EnergyWindow];
-        private readonly double[] totalHistoryRight = new double[EnergyWindow];
+        private readonly BiquadFilter[,] lowPass = new BiquadFilter[2, 2];
+        private readonly BiquadFilter[,] highPass = new BiquadFilter[2, 2];
         private readonly double[] previousCommand = new double[2];
+        private readonly double[] motorModelSpeed = new double[2];
         private readonly int[] offFrames = new int[2];
+        private readonly int[] startupFramesRemaining = new int[2];
 
         private readonly double attack;
         private readonly double release;
@@ -62,35 +60,35 @@ namespace DS4Windows.Haptics
         private double framePower;
         private int frameSamples;
         private int blockSamples;
-        private int energyHistoryIndex;
-        private int energyHistoryCount;
         private int silentFrames;
 
         private double lowPowerEnvelope;
         private double highPowerEnvelope;
-        private double leftPowerEnvelope;
-        private double rightPowerEnvelope;
-        private double fastPower;
-        private double slowPower;
+        private double totalPowerEnvelope;
+        private double fastLowPower;
+        private double slowLowPower;
+        private double fastHighPower;
+        private double slowHighPower;
+        private double fastTotalPower;
+        private double slowTotalPower;
         private bool pulseActive;
         private double pulseAgeMs;
-        private double pulseLevel;
+        private double pulseLowLevel;
+        private double pulseHighLevel;
         private int transientCooldown;
 
         public DualSensePcmRumbleConverter()
         {
-            lowPass = new[]
+            for (int channel = 0; channel < 2; channel++)
             {
-                BiquadFilter.CreateLowPass(CrossoverHz, SampleRate),
-                BiquadFilter.CreateLowPass(CrossoverHz, SampleRate),
-            };
-            highPass = new[]
-            {
-                BiquadFilter.CreateHighPass(CrossoverHz, SampleRate),
-                BiquadFilter.CreateHighPass(CrossoverHz, SampleRate),
-            };
-            attack = 1.0 - Math.Exp(-FrameMs / 6.0);
-            release = 1.0 - Math.Exp(-FrameMs / 25.0);
+                for (int section = 0; section < 2; section++)
+                {
+                    lowPass[channel, section] = BiquadFilter.CreateLowPass(CrossoverHz, SampleRate);
+                    highPass[channel, section] = BiquadFilter.CreateHighPass(CrossoverHz, SampleRate);
+                }
+            }
+            attack = 1.0 - Math.Exp(-FrameMs / 3.0);
+            release = 1.0 - Math.Exp(-FrameMs / 18.0);
             slowAttack = 1.0 - Math.Exp(-FrameMs / 55.0);
             fastAttack = 1.0 - Math.Exp(-FrameMs / 4.0);
         }
@@ -118,7 +116,9 @@ namespace DS4Windows.Haptics
         {
             ClearEnergyState();
             Array.Clear(previousCommand);
+            Array.Clear(motorModelSpeed);
             Array.Clear(offFrames);
+            Array.Clear(startupFramesRemaining);
             silentFrames = 0;
         }
 
@@ -126,30 +126,25 @@ namespace DS4Windows.Haptics
         {
             foreach (BiquadFilter filter in lowPass) filter.Reset();
             foreach (BiquadFilter filter in highPass) filter.Reset();
-            Array.Clear(lowHistoryLeft);
-            Array.Clear(lowHistoryRight);
-            Array.Clear(highHistoryLeft);
-            Array.Clear(highHistoryRight);
-            Array.Clear(totalHistoryLeft);
-            Array.Clear(totalHistoryRight);
             accumulatedLowLeft = accumulatedLowRight = 0.0;
             accumulatedHighLeft = accumulatedHighRight = 0.0;
             accumulatedTotalLeft = accumulatedTotalRight = 0.0;
             framePower = 0.0;
             frameSamples = 0;
             blockSamples = 0;
-            energyHistoryIndex = 0;
-            energyHistoryCount = 0;
             lowPowerEnvelope = 0.0;
             highPowerEnvelope = 0.0;
-            leftPowerEnvelope = 0.0;
-            rightPowerEnvelope = 0.0;
-            fastPower = 0.0;
-            slowPower = 0.0;
+            totalPowerEnvelope = 0.0;
+            fastLowPower = slowLowPower = 0.0;
+            fastHighPower = slowHighPower = 0.0;
+            fastTotalPower = slowTotalPower = 0.0;
             pulseActive = false;
             pulseAgeMs = 0.0;
-            pulseLevel = 0.0;
+            pulseLowLevel = 0.0;
+            pulseHighLevel = 0.0;
             transientCooldown = 0;
+            Array.Clear(motorModelSpeed);
+            Array.Clear(startupFramesRemaining);
         }
 
         private void ProcessSample(double left, double right)
@@ -159,10 +154,18 @@ namespace DS4Windows.Haptics
             accumulatedTotalLeft += left * left;
             accumulatedTotalRight += right * right;
 
-            double lowLeft = lowPass[0].Process(left);
-            double lowRight = lowPass[1].Process(right);
-            double highLeft = highPass[0].Process(left);
-            double highRight = highPass[1].Process(right);
+            double lowLeft = left;
+            double highLeft = left;
+            double lowRight = right;
+            double highRight = right;
+            for (int section = 0; section < 2; section++)
+            {
+                lowLeft = lowPass[0, section].Process(lowLeft);
+                highLeft = highPass[0, section].Process(highLeft);
+                lowRight = lowPass[1, section].Process(lowRight);
+                highRight = highPass[1, section].Process(highRight);
+            }
+
             accumulatedLowLeft += lowLeft * lowLeft;
             accumulatedLowRight += lowRight * lowRight;
             accumulatedHighLeft += highLeft * highLeft;
@@ -185,77 +188,90 @@ namespace DS4Windows.Haptics
             framePower = 0.0;
             frameSamples = 0;
 
-            double lowNowLeft = accumulatedLowLeft / sampleCount;
-            double lowNowRight = accumulatedLowRight / sampleCount;
-            double highNowLeft = accumulatedHighLeft / sampleCount;
-            double highNowRight = accumulatedHighRight / sampleCount;
-            double totalNowLeft = accumulatedTotalLeft / sampleCount;
-            double totalNowRight = accumulatedTotalRight / sampleCount;
-            PushEnergyHistory(lowNowLeft, lowNowRight,
-                highNowLeft, highNowRight,
-                totalNowLeft, totalNowRight);
-
-            double lowPower = Math.Max(0.0,
-                (Mean(lowHistoryLeft, energyHistoryCount) +
-                    Mean(lowHistoryRight, energyHistoryCount)) * 0.5);
-            double highPower = Math.Max(0.0,
-                (Mean(highHistoryLeft, energyHistoryCount) +
-                    Mean(highHistoryRight, energyHistoryCount)) * 0.5);
-            double leftPower = Math.Max(0.0, Mean(totalHistoryLeft, energyHistoryCount));
-            double rightPower = Math.Max(0.0, Mean(totalHistoryRight, energyHistoryCount));
-            double totalPower = Math.Max(0.0, (totalNowLeft + totalNowRight) * 0.5);
+            double lowNowPower = Math.Max(0.0,
+                (accumulatedLowLeft + accumulatedLowRight) / sampleCount * 0.5);
+            double highNowPower = Math.Max(0.0,
+                (accumulatedHighLeft + accumulatedHighRight) / sampleCount * 0.5);
+            double totalNowPower = Math.Max(0.0,
+                (accumulatedTotalLeft + accumulatedTotalRight) / sampleCount * 0.5);
             accumulatedLowLeft = accumulatedLowRight = 0.0;
             accumulatedHighLeft = accumulatedHighRight = 0.0;
             accumulatedTotalLeft = accumulatedTotalRight = 0.0;
             blockSamples = 0;
 
-            lowPowerEnvelope = Follow(lowPowerEnvelope, lowPower);
-            highPowerEnvelope = Follow(highPowerEnvelope, highPower);
-            leftPowerEnvelope = Follow(leftPowerEnvelope, leftPower);
-            rightPowerEnvelope = Follow(rightPowerEnvelope, rightPower);
-            fastPower += fastAttack * (totalPower - fastPower);
-            slowPower += slowAttack * (totalPower - slowPower);
+            lowPowerEnvelope = Follow(lowPowerEnvelope, lowNowPower);
+            highPowerEnvelope = Follow(highPowerEnvelope, highNowPower);
+            totalPowerEnvelope = Follow(totalPowerEnvelope, totalNowPower);
+            fastLowPower += fastAttack * (lowNowPower - fastLowPower);
+            slowLowPower += slowAttack * (lowNowPower - slowLowPower);
+            fastHighPower += fastAttack * (highNowPower - fastHighPower);
+            slowHighPower += slowAttack * (highNowPower - slowHighPower);
+            fastTotalPower += fastAttack * (totalNowPower - fastTotalPower);
+            slowTotalPower += slowAttack * (totalNowPower - slowTotalPower);
 
-            double lowTotal = Math.Sqrt(Math.Max(0.0, lowPowerEnvelope));
-            double highTotal = Math.Sqrt(Math.Max(0.0, highPowerEnvelope));
-            double leftTotal = Math.Sqrt(Math.Max(0.0, leftPowerEnvelope));
-            double rightTotal = Math.Sqrt(Math.Max(0.0, rightPowerEnvelope));
+            // Split the two questions ERM re-authoring must answer: the slow
+            // band ratio decides what kind of event this is, while the fast
+            // unfiltered envelope decides how much output is needed now.
+            double bandPower = Math.Max(lowPowerEnvelope + highPowerEnvelope, 1e-12);
+            double totalAmplitude = Math.Sqrt(Math.Max(0.0, totalPowerEnvelope));
+            double lowTotal = totalAmplitude * Math.Max(0.0, lowPowerEnvelope) / bandPower;
+            double highTotal = totalAmplitude * Math.Max(0.0, highPowerEnvelope) / bandPower;
 
             double bandTotal = lowTotal + highTotal + 1e-12;
             lowTotal *= DominanceKeep(lowTotal, bandTotal);
             highTotal *= DominanceKeep(highTotal, bandTotal);
 
-            double heavy = lowTotal * 0.98 + highTotal * 0.02;
-            double light = highTotal * 0.98 + lowTotal * 0.02;
+            double heavy = lowTotal;
+            double light = highTotal;
 
-            double spatialDenominator = leftTotal + rightTotal + 1e-9;
-            double spatialStrength = Math.Abs(leftTotal - rightTotal) / spatialDenominator;
-            double spatialMix = Math.Min(0.55, 0.65 * spatialStrength);
-            heavy = (1.0 - spatialMix) * heavy + spatialMix * leftTotal;
-            light = (1.0 - spatialMix) * light + spatialMix * rightTotal;
-
-            double transientAmplitude = Math.Sqrt(Math.Max(0.0, fastPower - slowPower));
             if (transientCooldown > 0)
             {
                 transientCooldown--;
             }
-            double onsetPower = Math.Max(0.0, fastPower - slowPower);
-            double onsetThreshold = Math.Max(0.0006, slowPower * 0.8);
-            if (onsetPower > onsetThreshold && transientCooldown == 0)
+
+            double lowOnsetPower = Math.Max(0.0, fastLowPower - slowLowPower);
+            double highOnsetPower = Math.Max(0.0, fastHighPower - slowHighPower);
+            double totalOnsetPower = Math.Max(0.0, fastTotalPower - slowTotalPower);
+            double totalOnsetThreshold = Math.Max(0.0006, slowTotalPower * 0.8);
+            if (totalOnsetPower > totalOnsetThreshold && transientCooldown == 0)
             {
-                pulseLevel = Math.Min(1.0, transientAmplitude * 2.2);
+                double lowEvidence = Math.Max(
+                    Math.Sqrt(lowOnsetPower), Math.Sqrt(lowNowPower));
+                double highEvidence = Math.Max(
+                    Math.Sqrt(highOnsetPower), Math.Sqrt(highNowPower));
+                double evidence = lowEvidence + highEvidence + 1e-12;
+                double lowTransient = Math.Sqrt(totalOnsetPower) * lowEvidence / evidence;
+                double highTransient = Math.Sqrt(totalOnsetPower) * highEvidence / evidence;
+
+                double weaker = Math.Min(lowTransient, highTransient);
+                double stronger = Math.Max(lowTransient, highTransient);
+                if (stronger > 0.0 && weaker < stronger * MaskRatio)
+                {
+                    if (lowTransient < highTransient)
+                    {
+                        lowTransient = 0.0;
+                    }
+                    else
+                    {
+                        highTransient = 0.0;
+                    }
+                }
+
+                pulseLowLevel = Math.Min(1.0, lowTransient * PulseGain);
+                pulseHighLevel = Math.Min(1.0, highTransient * PulseGain);
                 pulseAgeMs = 0.0;
                 pulseActive = true;
                 transientCooldown = 6;
             }
+
             if (pulseActive)
             {
-                double shape = pulseAgeMs < 18.0 ?
-                    1.0 : Math.Exp(-(pulseAgeMs - 18.0) / 12.0);
-                heavy += pulseLevel * shape * 0.18;
-                light += pulseLevel * shape * 0.55;
+                double shape = pulseAgeMs < 8.0 ?
+                    1.0 : Math.Exp(-(pulseAgeMs - 8.0) / 9.0);
+                heavy += pulseLowLevel * shape;
+                light += pulseHighLevel * shape;
                 pulseAgeMs += FrameMs;
-                if (pulseAgeMs > 48.0)
+                if (pulseAgeMs > 36.0)
                 {
                     pulseActive = false;
                 }
@@ -275,25 +291,6 @@ namespace DS4Windows.Haptics
             return new PcmRumbleOutput(MapMotor(heavy, 0), MapMotor(light, 1));
         }
 
-        private void PushEnergyHistory(
-            double lowLeft, double lowRight,
-            double highLeft, double highRight,
-            double totalLeft, double totalRight)
-        {
-            int index = energyHistoryIndex;
-            lowHistoryLeft[index] = lowLeft;
-            lowHistoryRight[index] = lowRight;
-            highHistoryLeft[index] = highLeft;
-            highHistoryRight[index] = highRight;
-            totalHistoryLeft[index] = totalLeft;
-            totalHistoryRight[index] = totalRight;
-            energyHistoryIndex = (index + 1) % EnergyWindow;
-            if (energyHistoryCount < EnergyWindow)
-            {
-                energyHistoryCount++;
-            }
-        }
-
         private double Follow(double current, double target)
         {
             double coefficient = target > current ? attack : release;
@@ -306,6 +303,8 @@ namespace DS4Windows.Haptics
             {
                 previousCommand[motor] = 0.0;
                 offFrames[motor]++;
+                startupFramesRemaining[motor] = 0;
+                UpdateMotorModel(motor, 0.0);
                 return 0;
             }
 
@@ -319,27 +318,33 @@ namespace DS4Windows.Haptics
             }
             if (previousCommand[motor] == 0.0 && offFrames[motor] >= 2)
             {
-                normalized = Math.Max(normalized, startup);
+                startupFramesRemaining[motor] = 2;
             }
+            if (startupFramesRemaining[motor] > 0)
+            {
+                normalized = Math.Max(normalized, startup);
+                startupFramesRemaining[motor]--;
+            }
+
+            double modelError = Math.Max(0.0, normalized - motorModelSpeed[motor]);
+            normalized = Math.Min(1.0, normalized + FeedforwardGain * modelError);
             previousCommand[motor] = normalized;
             offFrames[motor] = 0;
+            UpdateMotorModel(motor, normalized);
             return (byte)Math.Round(Math.Clamp(normalized, 0.0, 1.0) * byte.MaxValue);
+        }
+
+        private void UpdateMotorModel(int motor, double command)
+        {
+            double tauSeconds = motor == 0 ? 0.040 : 0.020;
+            double coefficient = 1.0 - Math.Exp(-(FrameMs / 1000.0) / tauSeconds);
+            motorModelSpeed[motor] += (command - motorModelSpeed[motor]) * coefficient;
         }
 
         private static double DominanceKeep(double value, double total)
         {
             double fraction = value / total;
             return Math.Clamp((fraction - 0.08) / (0.18 - 0.08), 0.0, 1.0);
-        }
-
-        private static double Mean(double[] values, int count)
-        {
-            double sum = 0.0;
-            for (int index = 0; index < count; index++)
-            {
-                sum += values[index];
-            }
-            return count == 0 ? 0.0 : sum / count;
         }
 
         private sealed class BiquadFilter
