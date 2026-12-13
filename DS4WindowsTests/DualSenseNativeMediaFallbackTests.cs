@@ -23,7 +23,7 @@ public class DualSenseNativeMediaFallbackTests
         WithNativeTarget(connection, sidecar, (output, device) =>
         {
             byte[] feedback = BuildMedia();
-            output.ApplyAtomicAudioHapticsFeedback(feedback, feedback.Length, 0);
+            output.ApplyAtomicAudioHapticsFeedback(feedback, feedback.Length, 0, 1);
 
             Assert.AreEqual(0, device.CompatibilityRumbleCalls,
                 "A time-bearing native audio frame was reinterpreted as a " +

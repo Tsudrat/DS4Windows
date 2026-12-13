@@ -210,9 +210,9 @@ public class DualSenseRealtimeHapticsAdmissionTests
         // transitions and realtime media. Holding it models the admitted
         // control operation without a worker, sleep, helper or HID handle.
         fixture.SetControlTemplateBusy(controlTemplateIsBusy);
-        fixture.Output.ApplyAtomicAudioHapticsFeedback(attack, attack.Length, 0);
+        fixture.Output.ApplyAtomicAudioHapticsFeedback(attack, attack.Length, 0, 1);
         fixture.SetControlTemplateBusy(false);
-        fixture.Output.ApplyAtomicAudioHapticsFeedback(tail, tail.Length, 0);
+        fixture.Output.ApplyAtomicAudioHapticsFeedback(tail, tail.Length, 0, 1);
 
         List<byte[]> presented = fixture.ReadAllPhysicalHaptics();
         Assert.AreEqual(2, presented.Count,
@@ -307,7 +307,7 @@ public class DualSenseRealtimeHapticsAdmissionTests
             Set(Device, "bluetoothCombinedTemplateUpdateClaimed", value ? 1 : 0);
 
         internal void Publish(byte[] frame) =>
-            Output.ApplyAtomicAudioHapticsFeedback(frame, frame.Length, 0);
+            Output.ApplyAtomicAudioHapticsFeedback(frame, frame.Length, 0, 1);
 
         internal bool ConsumeInto(byte[] physicalReport)
         {
