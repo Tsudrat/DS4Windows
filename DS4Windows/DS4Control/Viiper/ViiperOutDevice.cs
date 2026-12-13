@@ -242,6 +242,10 @@ namespace DS4Windows
         // slots: they are validity-masked deltas, not expiring PCM samples.
         internal const int FeedbackOrderedControlQueueCapacity = 4;
         internal const int FeedbackOrderedControlMaximumAgeMilliseconds = 20;
+        // PCM is a media stream rather than a retained motor command. Once
+        // frames stop arriving, only this bounded lifetime can retire the
+        // converted ERM contribution without replaying stale samples.
+        private const int PcmRumbleExpiryMilliseconds = 50;
 
         // One-shot transport diagnostics identify the persistent VIIPER
         // stream that receives native media without adding periodic logging
@@ -339,7 +343,12 @@ namespace DS4Windows
         private readonly object pcmRumbleConverterLock = new object();
         private readonly DualSensePcmRumbleConverter pcmRumbleConverter = new();
         private DS4Device pcmRumbleConverterDevice;
+        private int pcmRumbleConverterDeviceIndex = -1;
         private long pcmRumbleConverterStreamGeneration;
+        private long pcmRumbleLastFrameTimestamp;
+        private byte pcmRumbleBaseLightFast;
+        private byte pcmRumbleBaseHeavySlow;
+        private bool pcmRumbleContributionActive;
         private readonly object legacyJoyConFeedbackGate = new();
         private readonly NintendoDualSenseRumbleSourceState legacyJoyConDualSenseRumbleSource = new();
         private readonly AutoResetEvent writerSignal = new AutoResetEvent(false);
@@ -2221,6 +2230,7 @@ namespace DS4Windows
             feedbackSpeakerSignal.Set();
             feedbackControlSignal.Set();
             WaitForFeedbackDispatchCallbacks();
+            RetirePcmRumbleContribution(force: true);
             Switch2VirtualFeedbackSession retiringSwitch2Feedback =
                 Interlocked.Exchange(ref switch2FeedbackSession, null);
             Interlocked.Exchange(ref switch2XboxPolicyRefreshRequested, null);
@@ -4207,6 +4217,7 @@ namespace DS4Windows
             {
                 while (IsFeedbackDispatchGenerationActive(generation))
                 {
+                    ExpireInactivePcmRumble();
                     Action<ViiperOutDevice, byte[], int> subscriber =
                         GetVirtualSpeakerPcmSubscriber();
                     ViiperAtomicAudioHapticsHandler atomicSubscriber =
@@ -7154,8 +7165,9 @@ namespace DS4Windows
                                     DualSenseCombinedBluetoothReportOffset :
                                     DualSenseBluetoothHapticsReportOffset;
                             ApplyExperimentalPcmRumbleConversion(device,
-                                feedback, feedbackLength, hapticsReportOffset,
-                                nativeOutputStreamGeneration, ref lightFast, ref heavySlow);
+                                deviceIndex, feedback, feedbackLength,
+                                hapticsReportOffset, nativeOutputStreamGeneration,
+                                ref lightFast, ref heavySlow);
                         }
 
                         if (device is DualSenseDevice ||
@@ -8694,31 +8706,86 @@ namespace DS4Windows
         }
 
         private void ApplyExperimentalPcmRumbleConversion(DS4Device device,
-            byte[] feedback, int feedbackLength, int reportOffset,
+            int deviceIndex, byte[] feedback, int feedbackLength, int reportOffset,
             long nativeOutputStreamGeneration,
             ref byte lightFast, ref byte heavySlow)
         {
-            if (!DualSenseHapticsTranslator.TryGetHapticsSampleOffset(
-                    feedback, feedbackLength, reportOffset, out int sampleOffset))
-            {
-                return;
-            }
+            bool hasPcmSample = DualSenseHapticsTranslator.TryGetHapticsSampleOffset(
+                feedback, feedbackLength, reportOffset, out int sampleOffset);
 
             lock (pcmRumbleConverterLock)
             {
-                if (!ReferenceEquals(pcmRumbleConverterDevice, device) ||
-                    pcmRumbleConverterStreamGeneration != nativeOutputStreamGeneration)
+                bool sameTarget = ReferenceEquals(pcmRumbleConverterDevice, device) &&
+                    pcmRumbleConverterDeviceIndex == deviceIndex;
+                bool sameStream = pcmRumbleConverterStreamGeneration ==
+                    nativeOutputStreamGeneration;
+                if (!sameTarget || !sameStream)
                 {
+                    if (!hasPcmSample)
+                    {
+                        return;
+                    }
+                    RetirePcmRumbleContribution(force: true);
                     pcmRumbleConverter.Reset();
                     pcmRumbleConverterDevice = device;
+                    pcmRumbleConverterDeviceIndex = deviceIndex;
                     pcmRumbleConverterStreamGeneration = nativeOutputStreamGeneration;
+                    pcmRumbleContributionActive = false;
+                    pcmRumbleLastFrameTimestamp = 0;
+                }
+
+                pcmRumbleBaseLightFast = lightFast;
+                pcmRumbleBaseHeavySlow = heavySlow;
+                if (!hasPcmSample)
+                {
+                    return;
                 }
 
                 PcmRumbleOutput output = pcmRumbleConverter.ProcessInterleavedFrame(
                     feedback.AsSpan(sampleOffset,
                         DualSensePcmRumbleConverter.InterleavedFrameLength));
+                pcmRumbleLastFrameTimestamp = Stopwatch.GetTimestamp();
+                pcmRumbleContributionActive = output.HeavySlow != 0 ||
+                    output.LightFast != 0;
                 heavySlow = Math.Max(heavySlow, output.HeavySlow);
                 lightFast = Math.Max(lightFast, output.LightFast);
+            }
+        }
+
+        private void ExpireInactivePcmRumble() =>
+            RetirePcmRumbleContribution(force: false);
+
+        private void RetirePcmRumbleContribution(bool force)
+        {
+            lock (pcmRumbleConverterLock)
+            {
+                if (!pcmRumbleContributionActive ||
+                    pcmRumbleLastFrameTimestamp == 0 ||
+                    (!force && Stopwatch.GetElapsedTime(pcmRumbleLastFrameTimestamp)
+                        .TotalMilliseconds < PcmRumbleExpiryMilliseconds))
+                {
+                    return;
+                }
+
+                DS4Device device = pcmRumbleConverterDevice;
+                int deviceIndex = pcmRumbleConverterDeviceIndex;
+                byte lightFast = pcmRumbleBaseLightFast;
+                byte heavySlow = pcmRumbleBaseHeavySlow;
+                pcmRumbleConverter.Reset();
+                pcmRumbleContributionActive = false;
+                pcmRumbleLastFrameTimestamp = 0;
+
+                if (device == null || deviceIndex < 0 ||
+                    Program.rootHub == null ||
+                    deviceIndex >= Program.rootHub.DS4Controllers.Length ||
+                    !ReferenceEquals(Program.rootHub.DS4Controllers[deviceIndex], device) ||
+                    !Global.EnableOutputDataToDS4[deviceIndex])
+                {
+                    return;
+                }
+
+                Program.rootHub.SetDevRumble(device, heavySlow,
+                    lightFast, deviceIndex);
             }
         }
 
