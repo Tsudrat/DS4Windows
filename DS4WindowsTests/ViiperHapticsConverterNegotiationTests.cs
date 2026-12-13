@@ -224,7 +224,7 @@ public sealed class ViiperHapticsConverterNegotiationTests
         media[76] = 0x36;
         media[28] = 0x02;
         media[154] = 0x7f;
-        fixture.Output.ApplyAtomicAudioHapticsFeedback(media, media.Length, 0);
+        fixture.Output.ApplyAtomicAudioHapticsFeedback(media, media.Length, 0, 1);
         Assert.IsFalse(fixture.Output.CanReuseForPhysicalController(0));
         Assert.AreEqual(76, fixture.Output.GetHapticsCompatibleFeedbackLength(
             nintendo, media.Length, freshNativeOutput: true),
@@ -276,7 +276,7 @@ public sealed class ViiperHapticsConverterNegotiationTests
         media[76] = 0x36;
         // No audio service is installed on the shell: reaching that downstream
         // callback would throw. Exact-target rejection occurs before it.
-        fixture.Output.ApplyAtomicAudioHapticsFeedback(media, media.Length, 0);
+        fixture.Output.ApplyAtomicAudioHapticsFeedback(media, media.Length, 0, 1);
         Assert.AreEqual(0L, (long)Get(successor, "bluetoothCombinedHapticsGeneration"));
         fixture.Output.BindPhysicalController(0);
         Assert.AreSame(successor, Get(fixture.Output, "hapticsConverterTarget"));

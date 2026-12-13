@@ -1049,7 +1049,7 @@ namespace DS4Windows
         private void DirectSpeakerSource_VirtualAtomicAudioHapticsReceived(
             ViiperOutDevice source, byte[] payload, int feedbackOffset,
             int feedbackLength, int speakerPcmOffset, int speakerPcmLength,
-            int targetDeviceIndex)
+            int targetDeviceIndex, long streamGeneration)
         {
             Interlocked.Increment(ref atomicCallbacksEntered);
             long callbackEntered = Stopwatch.GetTimestamp();
@@ -1092,7 +1092,7 @@ namespace DS4Windows
                         Buffer.BlockCopy(payload, feedbackOffset,
                             atomicFeedback, 0, feedbackLength);
                         source.ApplyAtomicAudioHapticsFeedback(atomicFeedback,
-                            feedbackLength, targetDeviceIndex);
+                            feedbackLength, targetDeviceIndex, streamGeneration);
                         Interlocked.Increment(ref atomicFeedbackApplied);
                     }
                     ProcessDirectSpeakerPcmLocked(source, payload,

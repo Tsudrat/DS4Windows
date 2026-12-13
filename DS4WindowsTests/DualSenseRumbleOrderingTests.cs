@@ -59,11 +59,7 @@ public class DualSenseRumbleOrderingTests
             Assert.IsTrue(device.RumbleCalls > 0, "The PCM frame did not reach the physical rumble path.");
             Assert.IsTrue(device.LastRightLightFast > 33,
                 "The test setup did not create a PCM contribution above the compatibility floor.");
-            long expiredTimestamp = Stopwatch.GetTimestamp() - Stopwatch.Frequency;
-            SetField(typeof(ViiperOutDevice), output,
-                "pcmRumbleLastFrameTimestamp", expiredTimestamp);
-            typeof(ViiperOutDevice).GetMethod("ExpireInactivePcmRumble", PrivateInstance)!
-                .Invoke(output, null);
+            RetirePcmRumble(output, force: true);
 
             Assert.AreEqual((byte)33, device.LastRightLightFast,
                 "Expiry dropped the compatibility light-motor command.");
@@ -83,11 +79,7 @@ public class DualSenseRumbleOrderingTests
                 "The single-frame test effect did not produce light-motor rumble.");
             int callsBeforeExpiry = device.RumbleCalls;
 
-            long expiredTimestamp = Stopwatch.GetTimestamp() - Stopwatch.Frequency;
-            SetField(typeof(ViiperOutDevice), output,
-                "pcmRumbleLastFrameTimestamp", expiredTimestamp);
-            typeof(ViiperOutDevice).GetMethod("ExpireInactivePcmRumble", PrivateInstance)!
-                .Invoke(output, null);
+            RetirePcmRumble(output, force: true);
             Assert.IsTrue(device.RumbleCalls > callsBeforeExpiry,
                 "Expiry did not retire the first effect.");
             Assert.AreEqual((byte)0, device.LastRightLightFast);
@@ -99,6 +91,29 @@ public class DualSenseRumbleOrderingTests
                 "The repeated effect was suppressed by stale rumble deduplication state.");
             Assert.IsTrue(device.LastRightLightFast > 0,
                 "The repeated effect did not restart the light motor.");
+        });
+    }
+
+    [TestMethod]
+    public void ForcedRetirementStillReleasesTargetAfterSlotReplacement()
+    {
+        WithRecordingDs4((output, device) =>
+        {
+            ApplyFeedback(output, BuildToneFrames(750.0, 1)[0]);
+            Assert.IsTrue(device.LastRightLightFast > 0,
+                "The test setup did not start PCM rumble on the original target.");
+            int callsBeforeReplacement = device.RumbleCalls;
+            var replacement = new RecordingDs4();
+            Program.rootHub.DS4Controllers[0] = replacement;
+
+            RetirePcmRumble(output, force: true);
+
+            Assert.IsTrue(device.RumbleCalls > callsBeforeReplacement,
+                "Retirement was rejected merely because the controller slot had been rebound.");
+            Assert.AreEqual((byte)0, device.LastRightLightFast,
+                "Retirement did not release the original target.");
+            Assert.AreEqual(0, replacement.RumbleCalls,
+                "Retirement wrote to the replacement target.");
         });
     }
 
@@ -220,6 +235,10 @@ public class DualSenseRumbleOrderingTests
         typeof(ViiperOutDevice).GetMethod("ApplyFeedback", PrivateInstance)!
             .Invoke(output, new object[] { feedback, feedback.Length, 0,
                 false, null, 1L });
+
+    private static void RetirePcmRumble(ViiperOutDevice output, bool force) =>
+        typeof(ViiperOutDevice).GetMethod("RetirePcmRumbleContribution", PrivateInstance)!
+            .Invoke(output, new object[] { force });
 
     private static void WithRecordingDs4(Action<ViiperOutDevice, RecordingDs4> action)
     {

@@ -32,7 +32,7 @@ namespace DS4Windows
     internal delegate void ViiperAtomicAudioHapticsHandler(
         ViiperOutDevice source, byte[] payload, int feedbackOffset,
         int feedbackLength, int speakerPcmOffset, int speakerPcmLength,
-        int targetDeviceIndex);
+        int targetDeviceIndex, long streamGeneration);
 
     internal static class ViiperStateWriteRateSettings
     {
@@ -242,11 +242,6 @@ namespace DS4Windows
         // slots: they are validity-masked deltas, not expiring PCM samples.
         internal const int FeedbackOrderedControlQueueCapacity = 4;
         internal const int FeedbackOrderedControlMaximumAgeMilliseconds = 20;
-        // PCM is a media stream rather than a retained motor command. Once
-        // frames stop arriving, only this bounded lifetime can retire the
-        // converted ERM contribution without replaying stale samples.
-        private const int PcmRumbleExpiryMilliseconds = 50;
-
         // One-shot transport diagnostics identify the persistent VIIPER
         // stream that receives native media without adding periodic logging
         // or allocations to the realtime path.
@@ -339,16 +334,7 @@ namespace DS4Windows
         // across controller I/O. A stale completion repairs the same physical
         // source to the newest desired state before returning.
         private long microphoneControlEpoch;
-        private readonly object legacyDualSenseRumbleLock = new object();
-        private readonly object pcmRumbleConverterLock = new object();
-        private readonly DualSensePcmRumbleConverter pcmRumbleConverter = new();
-        private DS4Device pcmRumbleConverterDevice;
-        private int pcmRumbleConverterDeviceIndex = -1;
-        private long pcmRumbleConverterStreamGeneration;
-        private long pcmRumbleLastFrameTimestamp;
-        private byte pcmRumbleBaseLightFast;
-        private byte pcmRumbleBaseHeavySlow;
-        private bool pcmRumbleContributionActive;
+        private readonly DualSenseRumbleCompositor dualSenseRumbleCompositor;
         private readonly object legacyJoyConFeedbackGate = new();
         private readonly NintendoDualSenseRumbleSourceState legacyJoyConDualSenseRumbleSource = new();
         private readonly AutoResetEvent writerSignal = new AutoResetEvent(false);
@@ -447,10 +433,6 @@ namespace DS4Windows
         private SbcDecoder microphoneSbcDecoder;
         private DS4Device microphoneSourceDevice;
         private long microphoneSourceGeneration;
-        private DS4Device legacyDualSenseRumbleDevice;
-        private byte legacyDualSenseLightFast;
-        private byte legacyDualSenseHeavySlow;
-        private bool legacyDualSenseRumbleKnown;
         private byte lastTriggerLabLeftRumble;
         private byte lastTriggerLabRightRumble;
         private int lastTriggerLabRumbleSignature;
@@ -647,6 +629,9 @@ namespace DS4Windows
                 dualShock4InputQueue = new();
             this.audioOnlySidecar = audioOnlySidecar;
             this.gamepadOnly = gamepadOnly;
+            dualSenseRumbleCompositor = new DualSenseRumbleCompositor(
+                PublishCompositedDualSenseRumble,
+                () => feedbackSpeakerSignal.Set());
             readSwitch2XboxLivePolicy = ReadSwitch2XboxLivePolicy;
             isCurrentSwitch2XboxPolicyRequest = IsCurrentSwitch2XboxPolicyRequest;
             switch2DualSenseFeedbackPolicyLane = new(
@@ -1026,7 +1011,7 @@ namespace DS4Windows
 
         internal void ApplyAtomicAudioHapticsFeedback(byte[] feedback,
             int feedbackLength, int expectedDeviceIndex,
-            long sourceStreamGeneration = 0)
+            long sourceStreamGeneration)
         {
             ApplyFeedback(feedback, feedbackLength, expectedDeviceIndex,
                 freshNativeOutput: false,
@@ -1109,6 +1094,13 @@ namespace DS4Windows
             {
                 ReleaseTriggerLabRumbleOverrides(previousDeviceIndex);
             }
+            DS4Device nextRumbleTarget = null;
+            if (Program.rootHub != null && deviceIndex >= 0 &&
+                deviceIndex < Program.rootHub.DS4Controllers.Length)
+            {
+                nextRumbleTarget = Program.rootHub.DS4Controllers[deviceIndex];
+            }
+            dualSenseRumbleCompositor.Retarget(nextRumbleTarget, deviceIndex);
             PublishPhysicalControllerBinding(deviceIndex);
             ApproveHapticsConverterTarget(converterTarget);
             if (connected)
@@ -2261,7 +2253,7 @@ namespace DS4Windows
             // monitor's debounce period. The generation change prevents the
             // old monitor from reattaching after this synchronous detach.
             DetachBluetoothMicrophoneSource();
-            ResetLegacyDualSenseRumbleDeduplication();
+            dualSenseRumbleCompositor.Reset();
             if (viiperType != ViiperVirtualDeviceType.XboxOne)
             {
                 // Xbox ownership was released by the exact captured session
@@ -4291,7 +4283,8 @@ namespace DS4Windows
                                     atomicSubscriber(this, payload,
                                         feedbackOffset,
                                         atomicFeedbackLength, speakerPcmOffset,
-                                        speakerPcmLength, targetDeviceIndex);
+                                        speakerPcmLength, targetDeviceIndex,
+                                        streamItemGeneration);
                                 }
                                 else
                                 {
@@ -7159,25 +7152,33 @@ namespace DS4Windows
 
                         byte lightFast = feedback[0];
                         byte heavySlow = feedback[1];
-                        if (device is not DualSenseDevice)
+                        if (device is DualSenseDevice)
+                        {
+                            Program.rootHub.SetDevRumble(device, heavySlow,
+                                lightFast, deviceIndex);
+                        }
+                        else
                         {
                             int hapticsReportOffset =
                                 feedbackLength >= DualSenseCombinedExtendedFeedbackLength &&
                                 feedback[DualSenseCombinedBluetoothReportOffset] == 0x36 ?
                                     DualSenseCombinedBluetoothReportOffset :
                                     DualSenseBluetoothHapticsReportOffset;
-                            ApplyExperimentalPcmRumbleConversion(device,
-                                deviceIndex, feedback, feedbackLength,
-                                hapticsReportOffset, nativeOutputStreamGeneration,
-                                ref lightFast, ref heavySlow);
-                        }
+                            ReadOnlySpan<byte> pcmFrame = default;
+                            if (DualSenseHapticsTranslator.TryGetHapticsSampleOffset(
+                                    feedback, feedbackLength, hapticsReportOffset,
+                                    out int sampleOffset))
+                            {
+                                pcmFrame = feedback.AsSpan(sampleOffset,
+                                    DualSensePcmRumbleConverter.InterleavedFrameLength);
+                            }
 
-                        if (device is DualSenseDevice ||
-                            ShouldApplyLegacyDualSenseRumble(device, lightFast,
-                                heavySlow))
-                        {
-                            Program.rootHub.SetDevRumble(device, heavySlow,
-                                lightFast, deviceIndex);
+                            RumbleComposition composition =
+                                dualSenseRumbleCompositor.Apply(device, deviceIndex,
+                                    nativeOutputStreamGeneration,
+                                    lightFast, heavySlow, pcmFrame);
+                            lightFast = composition.LightFast;
+                            heavySlow = composition.HeavySlow;
                         }
                         if (ShouldApplyGameLightbar(deviceIndex))
                         {
@@ -8707,163 +8708,44 @@ namespace DS4Windows
             hash.Add(effect?.ForcePercent ?? 0);
         }
 
-        private void ApplyExperimentalPcmRumbleConversion(DS4Device device,
-            int deviceIndex, byte[] feedback, int feedbackLength, int reportOffset,
-            long nativeOutputStreamGeneration,
-            ref byte lightFast, ref byte heavySlow)
+        private bool PublishCompositedDualSenseRumble(object target,
+            int targetIndex, byte lightFast, byte heavySlow,
+            bool leaseRetirement)
         {
-            bool hasPcmSample = DualSenseHapticsTranslator.TryGetHapticsSampleOffset(
-                feedback, feedbackLength, reportOffset, out int sampleOffset);
-
-            lock (pcmRumbleConverterLock)
+            // A lease retirement still belongs to the target that received the
+            // media contribution, even if physical binding moved afterward.
+            if (target is not DS4Device device ||
+                Program.rootHub == null ||
+                targetIndex < 0 ||
+                targetIndex >= Program.rootHub.DS4Controllers.Length ||
+                (!leaseRetirement && !ReferenceEquals(
+                    Program.rootHub.DS4Controllers[targetIndex], device)) ||
+                !Global.EnableOutputDataToDS4[targetIndex])
             {
-                bool sameTarget = ReferenceEquals(pcmRumbleConverterDevice, device) &&
-                    pcmRumbleConverterDeviceIndex == deviceIndex;
-                bool sameStream = pcmRumbleConverterStreamGeneration ==
-                    nativeOutputStreamGeneration;
-                if (!sameTarget || !sameStream)
-                {
-                    if (!hasPcmSample)
-                    {
-                        return;
-                    }
-                    RetirePcmRumbleContribution(force: true);
-                    pcmRumbleConverter.Reset();
-                    pcmRumbleConverterDevice = device;
-                    pcmRumbleConverterDeviceIndex = deviceIndex;
-                    pcmRumbleConverterStreamGeneration = nativeOutputStreamGeneration;
-                    pcmRumbleContributionActive = false;
-                    pcmRumbleLastFrameTimestamp = 0;
-                }
-
-                pcmRumbleBaseLightFast = lightFast;
-                pcmRumbleBaseHeavySlow = heavySlow;
-                if (!hasPcmSample)
-                {
-                    return;
-                }
-
-                bool wasContributionActive = pcmRumbleContributionActive;
-                PcmRumbleOutput output = pcmRumbleConverter.ProcessInterleavedFrame(
-                    feedback.AsSpan(sampleOffset,
-                        DualSensePcmRumbleConverter.InterleavedFrameLength));
-                pcmRumbleLastFrameTimestamp = Stopwatch.GetTimestamp();
-                pcmRumbleContributionActive = output.HeavySlow != 0 ||
-                    output.LightFast != 0;
-                if (!wasContributionActive && pcmRumbleContributionActive)
-                {
-                    feedbackSpeakerSignal.Set();
-                }
-                heavySlow = Math.Max(heavySlow, output.HeavySlow);
-                lightFast = Math.Max(lightFast, output.LightFast);
+                return false;
             }
+
+            Program.rootHub.SetDevRumble(device, heavySlow,
+                lightFast, targetIndex);
+            return true;
         }
 
         private void ExpireInactivePcmRumble() =>
-            RetirePcmRumbleContribution(force: false);
+            dualSenseRumbleCompositor.RetireExpiredPcmLease();
 
-        private int GetPcmRumbleExpiryWaitMilliseconds(int fallbackMilliseconds)
-        {
-            lock (pcmRumbleConverterLock)
-            {
-                if (!pcmRumbleContributionActive ||
-                    pcmRumbleLastFrameTimestamp == 0)
-                {
-                    return fallbackMilliseconds;
-                }
-
-                double remaining = PcmRumbleExpiryMilliseconds -
-                    Stopwatch.GetElapsedTime(pcmRumbleLastFrameTimestamp)
-                        .TotalMilliseconds;
-                if (remaining <= 1.0)
-                {
-                    return 1;
-                }
-                if (remaining >= fallbackMilliseconds)
-                {
-                    return fallbackMilliseconds;
-                }
-                return (int)Math.Ceiling(remaining);
-            }
-        }
+        private int GetPcmRumbleExpiryWaitMilliseconds(int fallbackMilliseconds) =>
+            dualSenseRumbleCompositor.GetPcmLeaseExpiryWaitMilliseconds(
+                fallbackMilliseconds);
 
         private void RetirePcmRumbleContribution(bool force)
         {
-            lock (pcmRumbleConverterLock)
+            if (force)
             {
-                if (!pcmRumbleContributionActive ||
-                    pcmRumbleLastFrameTimestamp == 0 ||
-                    (!force && Stopwatch.GetElapsedTime(pcmRumbleLastFrameTimestamp)
-                        .TotalMilliseconds < PcmRumbleExpiryMilliseconds))
-                {
-                    return;
-                }
-
-                DS4Device device = pcmRumbleConverterDevice;
-                int deviceIndex = pcmRumbleConverterDeviceIndex;
-                byte lightFast = pcmRumbleBaseLightFast;
-                byte heavySlow = pcmRumbleBaseHeavySlow;
-                pcmRumbleConverter.Reset();
-                pcmRumbleContributionActive = false;
-                pcmRumbleLastFrameTimestamp = 0;
-
-                if (device == null || deviceIndex < 0 ||
-                    Program.rootHub == null ||
-                    deviceIndex >= Program.rootHub.DS4Controllers.Length ||
-                    !ReferenceEquals(Program.rootHub.DS4Controllers[deviceIndex], device) ||
-                    !Global.EnableOutputDataToDS4[deviceIndex])
-                {
-                    return;
-                }
-
-                Program.rootHub.SetDevRumble(device, heavySlow,
-                    lightFast, deviceIndex);
-                RecordLegacyDualSenseRumblePublication(device,
-                    lightFast, heavySlow);
+                dualSenseRumbleCompositor.RetirePcmLease();
             }
-        }
-
-        private void RecordLegacyDualSenseRumblePublication(DS4Device device,
-            byte lightFast, byte heavySlow)
-        {
-            lock (legacyDualSenseRumbleLock)
+            else
             {
-                legacyDualSenseRumbleDevice = device;
-                legacyDualSenseLightFast = lightFast;
-                legacyDualSenseHeavySlow = heavySlow;
-                legacyDualSenseRumbleKnown = true;
-            }
-        }
-
-        private bool ShouldApplyLegacyDualSenseRumble(DS4Device device,
-            byte lightFast, byte heavySlow)
-        {
-            lock (legacyDualSenseRumbleLock)
-            {
-                bool changed = !legacyDualSenseRumbleKnown ||
-                    !ReferenceEquals(legacyDualSenseRumbleDevice, device) ||
-                    legacyDualSenseLightFast != lightFast ||
-                    legacyDualSenseHeavySlow != heavySlow;
-                if (changed)
-                {
-                    legacyDualSenseRumbleDevice = device;
-                    legacyDualSenseLightFast = lightFast;
-                    legacyDualSenseHeavySlow = heavySlow;
-                    legacyDualSenseRumbleKnown = true;
-                }
-
-                return changed;
-            }
-        }
-
-        private void ResetLegacyDualSenseRumbleDeduplication()
-        {
-            lock (legacyDualSenseRumbleLock)
-            {
-                legacyDualSenseRumbleDevice = null;
-                legacyDualSenseLightFast = 0;
-                legacyDualSenseHeavySlow = 0;
-                legacyDualSenseRumbleKnown = false;
+                dualSenseRumbleCompositor.RetireExpiredPcmLease();
             }
         }
 
