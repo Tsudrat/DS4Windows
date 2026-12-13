@@ -87,6 +87,27 @@ public class DualSensePcmRumbleConverterTests
         }
     }
 
+
+    [TestMethod]
+    public void StereoAttackBiasesTheMatchingGripWithoutCapturingTheBody()
+    {
+        var highLeft = new DualSensePcmRumbleConverter();
+        PcmRumbleOutput[] highSequence = RunToneSequence(highLeft, 240.0, 18,
+            leftScale: 1.0, rightScale: 0.0);
+        Assert.IsTrue(highSequence[0].HeavySlow > 0,
+            "A left-sided high-frequency attack should include the left heavy grip at onset.");
+        Assert.IsTrue(highSequence[^1].LightFast > highSequence[^1].HeavySlow,
+            "The sustained high-frequency body should return to the light motor.");
+
+        var lowRight = new DualSensePcmRumbleConverter();
+        PcmRumbleOutput[] lowSequence = RunToneSequence(lowRight, 60.0, 18,
+            leftScale: 0.0, rightScale: 1.0);
+        Assert.IsTrue(lowSequence[0].LightFast > 0,
+            "A right-sided low-frequency attack should include the right light grip at onset.");
+        Assert.IsTrue(lowSequence[^1].HeavySlow > lowSequence[^1].LightFast,
+            "The sustained low-frequency body should return to the heavy motor.");
+    }
+
     [TestMethod]
     public void ProcessingAllocatesNothingAfterWarmup()
     {
@@ -121,23 +142,28 @@ public class DualSensePcmRumbleConverterTests
 
     private static PcmRumbleOutput RunTone(
         DualSensePcmRumbleConverter converter, double frequencyHz, int frames,
-        double amplitude = 80.0)
+        double amplitude = 80.0) =>
+        RunToneSequence(converter, frequencyHz, frames, amplitude)[^1];
+
+    private static PcmRumbleOutput[] RunToneSequence(
+        DualSensePcmRumbleConverter converter, double frequencyHz, int frames,
+        double amplitude = 80.0, double leftScale = 1.0, double rightScale = 1.0)
     {
         double phase = 0.0;
         double phaseStep = 2.0 * Math.PI * frequencyHz / DualSensePcmRumbleConverter.SampleRate;
-        PcmRumbleOutput output = default;
+        var outputs = new PcmRumbleOutput[frames];
         for (int frameIndex = 0; frameIndex < frames; frameIndex++)
         {
             byte[] frame = new byte[DualSensePcmRumbleConverter.InterleavedFrameLength];
             for (int sample = 0; sample < DualSensePcmRumbleConverter.SamplesPerChannelPerFrame; sample++)
             {
-                byte value = unchecked((byte)(sbyte)Math.Round(Math.Sin(phase) * amplitude));
-                frame[sample * 2] = value;
-                frame[sample * 2 + 1] = value;
+                double value = Math.Sin(phase) * amplitude;
+                frame[sample * 2] = unchecked((byte)(sbyte)Math.Round(value * leftScale));
+                frame[sample * 2 + 1] = unchecked((byte)(sbyte)Math.Round(value * rightScale));
                 phase += phaseStep;
             }
-            output = converter.ProcessInterleavedFrame(frame);
+            outputs[frameIndex] = converter.ProcessInterleavedFrame(frame);
         }
-        return output;
+        return outputs;
     }
 }
