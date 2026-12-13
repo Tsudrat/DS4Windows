@@ -116,6 +116,14 @@ namespace DS4Windows.Haptics
 
         public void Reset()
         {
+            ClearEnergyState();
+            Array.Clear(previousCommand);
+            Array.Clear(offFrames);
+            silentFrames = 0;
+        }
+
+        private void ClearEnergyState()
+        {
             foreach (BiquadFilter filter in lowPass) filter.Reset();
             foreach (BiquadFilter filter in highPass) filter.Reset();
             Array.Clear(lowHistoryLeft);
@@ -124,8 +132,6 @@ namespace DS4Windows.Haptics
             Array.Clear(highHistoryRight);
             Array.Clear(totalHistoryLeft);
             Array.Clear(totalHistoryRight);
-            Array.Clear(previousCommand);
-            Array.Clear(offFrames);
             accumulatedLowLeft = accumulatedLowRight = 0.0;
             accumulatedHighLeft = accumulatedHighRight = 0.0;
             accumulatedTotalLeft = accumulatedTotalRight = 0.0;
@@ -134,7 +140,6 @@ namespace DS4Windows.Haptics
             blockSamples = 0;
             energyHistoryIndex = 0;
             energyHistoryCount = 0;
-            silentFrames = 0;
             lowPowerEnvelope = 0.0;
             highPowerEnvelope = 0.0;
             leftPowerEnvelope = 0.0;
@@ -258,14 +263,10 @@ namespace DS4Windows.Haptics
 
             if (silentFrames >= 2)
             {
-                lowPowerEnvelope *= 0.2;
-                highPowerEnvelope *= 0.2;
-                leftPowerEnvelope *= 0.2;
-                rightPowerEnvelope *= 0.2;
-                fastPower *= 0.2;
-                slowPower *= 0.2;
-                pulseActive = false;
-                pulseLevel = 0.0;
+                if (silentFrames == 2)
+                {
+                    ClearEnergyState();
+                }
                 MapMotor(0.0, 0);
                 MapMotor(0.0, 1);
                 return new PcmRumbleOutput(0, 0);
