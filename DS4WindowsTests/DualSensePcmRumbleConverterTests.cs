@@ -62,6 +62,32 @@ public class DualSensePcmRumbleConverterTests
     }
 
     [TestMethod]
+    public void HardSilenceClearsLoudEnergyBeforeAQuietEffect()
+    {
+        var afterLoudBurst = new DualSensePcmRumbleConverter();
+        RunTone(afterLoudBurst, 750.0, 8, amplitude: 80.0);
+        byte[] silence = new byte[DualSensePcmRumbleConverter.InterleavedFrameLength];
+        afterLoudBurst.ProcessInterleavedFrame(silence);
+        afterLoudBurst.ProcessInterleavedFrame(silence);
+        afterLoudBurst.ProcessInterleavedFrame(silence);
+
+        var cleanSilence = new DualSensePcmRumbleConverter();
+        cleanSilence.ProcessInterleavedFrame(silence);
+        cleanSilence.ProcessInterleavedFrame(silence);
+        cleanSilence.ProcessInterleavedFrame(silence);
+
+        for (int frameIndex = 0; frameIndex < 3; frameIndex++)
+        {
+            PcmRumbleOutput expected = RunTone(cleanSilence, 750.0, 1, amplitude: 2.0);
+            PcmRumbleOutput actual = RunTone(afterLoudBurst, 750.0, 1, amplitude: 2.0);
+            Assert.AreEqual(expected.HeavySlow, actual.HeavySlow,
+                $"Heavy motor leaked loud-frame energy at weak frame {frameIndex}.");
+            Assert.AreEqual(expected.LightFast, actual.LightFast,
+                $"Light motor leaked loud-frame energy at weak frame {frameIndex}.");
+        }
+    }
+
+    [TestMethod]
     public void ProcessingAllocatesNothingAfterWarmup()
     {
         var converter = new DualSensePcmRumbleConverter();
@@ -94,7 +120,8 @@ public class DualSensePcmRumbleConverterTests
     }
 
     private static PcmRumbleOutput RunTone(
-        DualSensePcmRumbleConverter converter, double frequencyHz, int frames)
+        DualSensePcmRumbleConverter converter, double frequencyHz, int frames,
+        double amplitude = 80.0)
     {
         double phase = 0.0;
         double phaseStep = 2.0 * Math.PI * frequencyHz / DualSensePcmRumbleConverter.SampleRate;
@@ -104,7 +131,7 @@ public class DualSensePcmRumbleConverterTests
             byte[] frame = new byte[DualSensePcmRumbleConverter.InterleavedFrameLength];
             for (int sample = 0; sample < DualSensePcmRumbleConverter.SamplesPerChannelPerFrame; sample++)
             {
-                byte value = unchecked((byte)(sbyte)Math.Round(Math.Sin(phase) * 80.0));
+                byte value = unchecked((byte)(sbyte)Math.Round(Math.Sin(phase) * amplitude));
                 frame[sample * 2] = value;
                 frame[sample * 2 + 1] = value;
                 phase += phaseStep;
