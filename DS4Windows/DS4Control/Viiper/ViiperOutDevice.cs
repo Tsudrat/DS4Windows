@@ -7133,8 +7133,8 @@ namespace DS4Windows
                             break;
                         }
 
-                        byte lightFast = feedback[1];
-                        byte heavySlow = feedback[0];
+                        byte lightFast = feedback[0];
+                        byte heavySlow = feedback[1];
                         if (device is not DualSenseDevice)
                         {
                             int hapticsReportOffset =
@@ -7150,8 +7150,8 @@ namespace DS4Windows
                             ShouldApplyLegacyDualSenseRumble(device, lightFast,
                                 heavySlow))
                         {
-                            Program.rootHub.SetDevRumble(device, lightFast,
-                                heavySlow, deviceIndex);
+                            Program.rootHub.SetDevRumble(device, heavySlow,
+                                lightFast, deviceIndex);
                         }
                         if (ShouldApplyGameLightbar(deviceIndex))
                         {
