@@ -7,44 +7,22 @@ namespace DS4WindowsTests
     public class DualSenseHapticsTranslatorTests
     {
         [TestMethod]
-        public void SilencePreservesBaseRumble()
+        public void PacketScalarTranslationPreservesCompactMotorOrder()
         {
             byte[] feedback = new byte[141];
             feedback[0] = 20;
             feedback[1] = 30;
             feedback[28] = 0x32;
 
-            DualSenseHapticsTranslator.Translate(feedback, feedback.Length, 28,
-                out byte light, out byte heavy);
+            DualSenseHapticsTranslator.TranslatePacketLocalScalar(
+                feedback, feedback.Length, 28, out byte light, out byte heavy);
 
             Assert.AreEqual((byte)20, light);
             Assert.AreEqual((byte)30, heavy);
         }
 
         [TestMethod]
-        public void LegacyHapticsDriveBothMotorsWithinBounds()
-        {
-            byte[] feedback = new byte[28 + 141];
-            feedback[28] = 0x32;
-            for (int index = 0; index < 64; index += 2)
-            {
-                byte value = (index / 2) % 2 == 0 ?
-                    unchecked((byte)110) : unchecked((byte)-110);
-                feedback[28 + 13 + index] = value;
-                feedback[28 + 13 + index + 1] = value;
-            }
-
-            DualSenseHapticsTranslator.Translate(feedback, feedback.Length, 28,
-                out byte light, out byte heavy);
-
-            Assert.IsTrue(light > 0);
-            Assert.IsTrue(heavy > 0);
-            Assert.IsTrue(light <= byte.MaxValue);
-            Assert.IsTrue(heavy <= byte.MaxValue);
-        }
-
-        [TestMethod]
-        public void CombinedHapticsUsesCombinedPayloadOffset()
+        public void PacketScalarTranslationUsesTheCombinedPayloadOffset()
         {
             byte[] feedback = new byte[28 + 398];
             feedback[28] = 0x36;
@@ -54,11 +32,31 @@ namespace DS4WindowsTests
                 feedback[28 + 78 + index + 1] = 80;
             }
 
-            DualSenseHapticsTranslator.Translate(feedback, feedback.Length, 28,
-                out byte light, out byte heavy);
+            DualSenseHapticsTranslator.TranslatePacketLocalScalar(
+                feedback, feedback.Length, 28, out byte light, out byte heavy);
 
             Assert.AreEqual((byte)0, light);
             Assert.IsTrue(heavy > 0);
+        }
+
+        [TestMethod]
+        public void HapticsSampleOffsetFollowsTheCarrierType()
+        {
+            byte[] legacy = new byte[28 + 141];
+            legacy[28] = 0x32;
+            Assert.IsTrue(DualSenseHapticsTranslator.TryGetHapticsSampleOffset(
+                legacy, legacy.Length, 28, out int legacyOffset));
+            Assert.AreEqual(28 + 13, legacyOffset);
+
+            byte[] combined = new byte[28 + 398];
+            combined[28] = 0x36;
+            Assert.IsTrue(DualSenseHapticsTranslator.TryGetHapticsSampleOffset(
+                combined, combined.Length, 28, out int combinedOffset));
+            Assert.AreEqual(28 + 78, combinedOffset);
+
+            combined[28] = 0x31;
+            Assert.IsFalse(DualSenseHapticsTranslator.TryGetHapticsSampleOffset(
+                combined, combined.Length, 28, out _));
         }
 
         [TestMethod]

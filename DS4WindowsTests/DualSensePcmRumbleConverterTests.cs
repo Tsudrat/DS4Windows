@@ -1,0 +1,116 @@
+using DS4Windows.Haptics;
+
+namespace DS4WindowsTests;
+
+[TestClass]
+public class DualSensePcmRumbleConverterTests
+{
+    [TestMethod]
+    public void LowFrequencyEnergyFavorsTheHeavyMotor()
+    {
+        var converter = new DualSensePcmRumbleConverter();
+        PcmRumbleOutput output = RunTone(converter, 60.0, 18);
+
+        Assert.IsTrue(output.HeavySlow > output.LightFast,
+            $"60 Hz energy routed heavy={output.HeavySlow}, light={output.LightFast}.");
+        Assert.AreEqual((byte)221, output.HeavySlow);
+        Assert.AreEqual((byte)133, output.LightFast);
+    }
+
+    [TestMethod]
+    public void HighFrequencyEnergyFavorsTheLightMotor()
+    {
+        var converter = new DualSensePcmRumbleConverter();
+        PcmRumbleOutput output = RunTone(converter, 750.0, 18);
+
+        Assert.IsTrue(output.LightFast > output.HeavySlow,
+            $"750 Hz energy routed heavy={output.HeavySlow}, light={output.LightFast}.");
+        Assert.AreEqual((byte)27, output.HeavySlow);
+        Assert.AreEqual((byte)232, output.LightFast);
+    }
+
+    [TestMethod]
+    public void ShortImpulseProducesMotorOutput()
+    {
+        var converter = new DualSensePcmRumbleConverter();
+        byte[] frame = new byte[DualSensePcmRumbleConverter.InterleavedFrameLength];
+        for (int sample = 0; sample < 10; sample++)
+        {
+            frame[sample * 2] = unchecked((byte)(sbyte)(sample % 2 == 0 ? 90 : -90));
+            frame[sample * 2 + 1] = frame[sample * 2];
+        }
+
+        PcmRumbleOutput output = converter.ProcessInterleavedFrame(frame);
+
+        Assert.IsTrue(output.HeavySlow > 0 || output.LightFast > 0,
+            "A short transient must not disappear below the motor startup threshold.");
+    }
+
+    [TestMethod]
+    public void SilenceHardGateStopsResidualOutput()
+    {
+        var converter = new DualSensePcmRumbleConverter();
+        PcmRumbleOutput output = RunTone(converter, 120.0, 8);
+        Assert.IsTrue(output.HeavySlow > 0 || output.LightFast > 0);
+
+        byte[] silence = new byte[DualSensePcmRumbleConverter.InterleavedFrameLength];
+        converter.ProcessInterleavedFrame(silence);
+        output = converter.ProcessInterleavedFrame(silence);
+
+        Assert.AreEqual((byte)0, output.HeavySlow);
+        Assert.AreEqual((byte)0, output.LightFast);
+    }
+
+    [TestMethod]
+    public void ProcessingAllocatesNothingAfterWarmup()
+    {
+        var converter = new DualSensePcmRumbleConverter();
+        byte[] frame = new byte[DualSensePcmRumbleConverter.InterleavedFrameLength];
+        for (int index = 0; index < frame.Length; index++)
+        {
+            frame[index] = unchecked((byte)(sbyte)((index * 29 & 0x7f) - 64));
+        }
+        for (int index = 0; index < 128; index++)
+        {
+            converter.ProcessInterleavedFrame(frame);
+        }
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int index = 0; index < 10_000; index++)
+        {
+            converter.ProcessInterleavedFrame(frame);
+        }
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.AreEqual(0L, allocated);
+    }
+
+    [TestMethod]
+    public void RejectsPartialFrames()
+    {
+        var converter = new DualSensePcmRumbleConverter();
+        Assert.ThrowsExactly<ArgumentException>(() =>
+            converter.ProcessInterleavedFrame(new byte[63]));
+    }
+
+    private static PcmRumbleOutput RunTone(
+        DualSensePcmRumbleConverter converter, double frequencyHz, int frames)
+    {
+        double phase = 0.0;
+        double phaseStep = 2.0 * Math.PI * frequencyHz / DualSensePcmRumbleConverter.SampleRate;
+        PcmRumbleOutput output = default;
+        for (int frameIndex = 0; frameIndex < frames; frameIndex++)
+        {
+            byte[] frame = new byte[DualSensePcmRumbleConverter.InterleavedFrameLength];
+            for (int sample = 0; sample < DualSensePcmRumbleConverter.SamplesPerChannelPerFrame; sample++)
+            {
+                byte value = unchecked((byte)(sbyte)Math.Round(Math.Sin(phase) * 80.0));
+                frame[sample * 2] = value;
+                frame[sample * 2 + 1] = value;
+                phase += phaseStep;
+            }
+            output = converter.ProcessInterleavedFrame(frame);
+        }
+        return output;
+    }
+}

@@ -229,11 +229,11 @@ public sealed class ViiperHapticsConverterNegotiationTests
         Assert.AreEqual(76, fixture.Output.GetHapticsCompatibleFeedbackLength(
             nintendo, media.Length, freshNativeOutput: true),
             "The full compact and original native control prefix must survive independently from PCM.");
-        DualSenseHapticsTranslator.Translate(media,
+        Assert.IsFalse(DualSenseHapticsTranslator.TryGetHapticsSampleOffset(
+            media,
             fixture.Output.GetHapticsCompatibleFeedbackLength(nintendo, media.Length, true),
-            76, out byte light, out byte heavy);
-        Assert.AreEqual((byte)0, light);
-        Assert.AreEqual((byte)0, heavy);
+            76, out _),
+            "The compact-only prefix must not be mistaken for a complete PCM carrier.");
     }
 
     [TestMethod]
