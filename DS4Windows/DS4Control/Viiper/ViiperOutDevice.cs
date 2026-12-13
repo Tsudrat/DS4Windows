@@ -4234,7 +4234,8 @@ namespace DS4Windows
                                 ref feedbackSpeakerNoSubscriberDeferrals);
                         }
 
-                        feedbackSpeakerSignal.WaitOne(25);
+                        feedbackSpeakerSignal.WaitOne(
+                            GetPcmRumbleExpiryWaitMilliseconds(25));
                         continue;
                     }
 
@@ -4242,7 +4243,8 @@ namespace DS4Windows
                         out int length, out long streamItemGeneration,
                         out byte speakerKind, out int targetDeviceIndex))
                     {
-                        feedbackSpeakerSignal.WaitOne(100);
+                        feedbackSpeakerSignal.WaitOne(
+                            GetPcmRumbleExpiryWaitMilliseconds(100));
                         continue;
                     }
 
@@ -8741,12 +8743,17 @@ namespace DS4Windows
                     return;
                 }
 
+                bool wasContributionActive = pcmRumbleContributionActive;
                 PcmRumbleOutput output = pcmRumbleConverter.ProcessInterleavedFrame(
                     feedback.AsSpan(sampleOffset,
                         DualSensePcmRumbleConverter.InterleavedFrameLength));
                 pcmRumbleLastFrameTimestamp = Stopwatch.GetTimestamp();
                 pcmRumbleContributionActive = output.HeavySlow != 0 ||
                     output.LightFast != 0;
+                if (!wasContributionActive && pcmRumbleContributionActive)
+                {
+                    feedbackSpeakerSignal.Set();
+                }
                 heavySlow = Math.Max(heavySlow, output.HeavySlow);
                 lightFast = Math.Max(lightFast, output.LightFast);
             }
@@ -8754,6 +8761,31 @@ namespace DS4Windows
 
         private void ExpireInactivePcmRumble() =>
             RetirePcmRumbleContribution(force: false);
+
+        private int GetPcmRumbleExpiryWaitMilliseconds(int fallbackMilliseconds)
+        {
+            lock (pcmRumbleConverterLock)
+            {
+                if (!pcmRumbleContributionActive ||
+                    pcmRumbleLastFrameTimestamp == 0)
+                {
+                    return fallbackMilliseconds;
+                }
+
+                double remaining = PcmRumbleExpiryMilliseconds -
+                    Stopwatch.GetElapsedTime(pcmRumbleLastFrameTimestamp)
+                        .TotalMilliseconds;
+                if (remaining <= 1.0)
+                {
+                    return 1;
+                }
+                if (remaining >= fallbackMilliseconds)
+                {
+                    return fallbackMilliseconds;
+                }
+                return (int)Math.Ceiling(remaining);
+            }
+        }
 
         private void RetirePcmRumbleContribution(bool force)
         {
@@ -8786,6 +8818,20 @@ namespace DS4Windows
 
                 Program.rootHub.SetDevRumble(device, heavySlow,
                     lightFast, deviceIndex);
+                RecordLegacyDualSenseRumblePublication(device,
+                    lightFast, heavySlow);
+            }
+        }
+
+        private void RecordLegacyDualSenseRumblePublication(DS4Device device,
+            byte lightFast, byte heavySlow)
+        {
+            lock (legacyDualSenseRumbleLock)
+            {
+                legacyDualSenseRumbleDevice = device;
+                legacyDualSenseLightFast = lightFast;
+                legacyDualSenseHeavySlow = heavySlow;
+                legacyDualSenseRumbleKnown = true;
             }
         }
 
