@@ -118,6 +118,33 @@ public class DualSenseRumbleOrderingTests
     }
 
     [TestMethod]
+    public void SameSlotReplacementStopsOldTargetAndBindsReplacement()
+    {
+        WithRecordingDs4((output, device) =>
+        {
+            ApplyFeedback(output, BuildToneFrames(750.0, 1)[0]);
+            Assert.IsTrue(device.LastRightLightFast > 0,
+                "The test setup did not start PCM rumble on the original target.");
+            var replacement = new RecordingDs4();
+            Program.rootHub.DS4Controllers[0] = replacement;
+
+            output.BindPhysicalController(0);
+
+            Assert.AreEqual((byte)0, device.LastRightLightFast,
+                "The same-slot replacement did not release the original target.");
+            Assert.AreEqual(0, replacement.RumbleCalls,
+                "The replacement received output before a fresh feedback frame.");
+
+            ApplyFeedback(output, BuildToneFrames(750.0, 1)[0]);
+
+            Assert.IsTrue(replacement.RumbleCalls > 0,
+                "The replacement did not receive feedback after the same-slot rebind.");
+            Assert.IsTrue(replacement.LastRightLightFast > 0,
+                "The replacement did not start PCM rumble after the same-slot rebind.");
+        });
+    }
+
+    [TestMethod]
     public void ReaderDrivenPcmArmsAndCapsTheExpiryWait()
     {
         WithRecordingDs4((output, device) =>
@@ -260,7 +287,7 @@ public class DualSenseRumbleOrderingTests
             Global.RumbleBoost[0] = 100;
 
             var output = new ViiperOutDevice(OutContType.None, ViiperVirtualDeviceType.DualSense);
-            SetField(typeof(ViiperOutDevice), output, "lastInputDeviceIndex", 0);
+            output.BindPhysicalController(0);
             action(output, device);
         }
         finally
