@@ -38,6 +38,7 @@ namespace DS4Windows.Haptics
         private const double PulseGain = 3.0;
         private const double MaskRatio = 0.35;
         private const double FeedforwardGain = 0.35;
+        private const double BrakeGain = 0.50;
 
         private readonly BiquadFilter[,] lowPass = new BiquadFilter[2, 2];
         private readonly BiquadFilter[,] highPass = new BiquadFilter[2, 2];
@@ -347,6 +348,8 @@ namespace DS4Windows.Haptics
 
             double modelError = Math.Max(0.0, normalized - motorModelSpeed[motor]);
             normalized = Math.Min(1.0, normalized + FeedforwardGain * modelError);
+            double modelOverspeed = Math.Max(0.0, motorModelSpeed[motor] - normalized);
+            normalized = Math.Max(0.0, normalized - BrakeGain * modelOverspeed);
             previousCommand[motor] = normalized;
             offFrames[motor] = 0;
             UpdateMotorModel(motor, normalized);
