@@ -286,11 +286,11 @@ namespace DS4Windows.Haptics
             if (pulseActive)
             {
                 double shape = pulseAgeMs < 8.0 ?
-                    1.0 : Math.Exp(-(pulseAgeMs - 8.0) / 9.0);
+                    1.0 : Math.Exp(-(pulseAgeMs - 8.0) / 11.0);
                 heavy += pulseLowLevel * shape;
                 light += pulseHighLevel * shape;
                 pulseAgeMs += FrameMs;
-                if (pulseAgeMs > 36.0)
+                if (pulseAgeMs > 42.0)
                 {
                     pulseActive = false;
                 }
