@@ -192,8 +192,9 @@ namespace DS4Windows.Haptics
                 (accumulatedLowLeft + accumulatedLowRight) / sampleCount * 0.5);
             double highNowPower = Math.Max(0.0,
                 (accumulatedHighLeft + accumulatedHighRight) / sampleCount * 0.5);
-            double totalNowPower = Math.Max(0.0,
-                (accumulatedTotalLeft + accumulatedTotalRight) / sampleCount * 0.5);
+            double totalNowLeft = Math.Max(0.0, accumulatedTotalLeft / sampleCount);
+            double totalNowRight = Math.Max(0.0, accumulatedTotalRight / sampleCount);
+            double totalNowPower = Math.Max(0.0, (totalNowLeft + totalNowRight) * 0.5);
             accumulatedLowLeft = accumulatedLowRight = 0.0;
             accumulatedHighLeft = accumulatedHighRight = 0.0;
             accumulatedTotalLeft = accumulatedTotalRight = 0.0;
@@ -240,8 +241,26 @@ namespace DS4Windows.Haptics
                 double highEvidence = Math.Max(
                     Math.Sqrt(highOnsetPower), Math.Sqrt(highNowPower));
                 double evidence = lowEvidence + highEvidence + 1e-12;
-                double lowTransient = Math.Sqrt(totalOnsetPower) * lowEvidence / evidence;
-                double highTransient = Math.Sqrt(totalOnsetPower) * highEvidence / evidence;
+                double lowFraction = lowEvidence / evidence;
+                double highFraction = highEvidence / evidence;
+
+                // Sustained output stays frequency-pure. Stereo position is
+                // instead encoded in the attack, where the fast grip motors
+                // can communicate side information without turning the whole
+                // texture into the wrong timbre. Centered attacks leave the
+                // frequency allocation unchanged.
+                double leftNowAmplitude = Math.Sqrt(totalNowLeft);
+                double rightNowAmplitude = Math.Sqrt(totalNowRight);
+                double spatialTotal = leftNowAmplitude + rightNowAmplitude + 1e-12;
+                double spatialAsymmetry = Math.Abs(leftNowAmplitude - rightNowAmplitude) / spatialTotal;
+                double spatialMix = 0.70 * spatialAsymmetry;
+                double spatialLowFraction = leftNowAmplitude / spatialTotal;
+                double spatialHighFraction = rightNowAmplitude / spatialTotal;
+                lowFraction = (1.0 - spatialMix) * lowFraction + spatialMix * spatialLowFraction;
+                highFraction = (1.0 - spatialMix) * highFraction + spatialMix * spatialHighFraction;
+
+                double lowTransient = Math.Sqrt(totalOnsetPower) * lowFraction;
+                double highTransient = Math.Sqrt(totalOnsetPower) * highFraction;
 
                 double weaker = Math.Min(lowTransient, highTransient);
                 double stronger = Math.Max(lowTransient, highTransient);
