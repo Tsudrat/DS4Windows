@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Threading;
 using DS4Windows;
 using DS4Windows.InputDevices;
 
@@ -68,6 +69,124 @@ public class DualSenseRumbleOrderingTests
                 "Expiry dropped the compatibility light-motor command.");
             Assert.AreEqual((byte)22, device.LastLeftHeavySlow,
                 "Expiry dropped the compatibility heavy-motor command.");
+        });
+    }
+
+    [TestMethod]
+    public void RepeatedPcmEffectIsNotSuppressedAfterExpiry()
+    {
+        WithRecordingDs4((output, device) =>
+        {
+            byte[] effect = BuildToneFrames(750.0, 1)[0];
+            ApplyFeedback(output, effect);
+            Assert.IsTrue(device.LastRightLightFast > 0,
+                "The single-frame test effect did not produce light-motor rumble.");
+            int callsBeforeExpiry = device.RumbleCalls;
+
+            long expiredTimestamp = Stopwatch.GetTimestamp() - Stopwatch.Frequency;
+            SetField(typeof(ViiperOutDevice), output,
+                "pcmRumbleLastFrameTimestamp", expiredTimestamp);
+            typeof(ViiperOutDevice).GetMethod("ExpireInactivePcmRumble", PrivateInstance)!
+                .Invoke(output, null);
+            Assert.IsTrue(device.RumbleCalls > callsBeforeExpiry,
+                "Expiry did not retire the first effect.");
+            Assert.AreEqual((byte)0, device.LastRightLightFast);
+            int callsAfterExpiry = device.RumbleCalls;
+
+            ApplyFeedback(output, effect);
+
+            Assert.IsTrue(device.RumbleCalls > callsAfterExpiry,
+                "The repeated effect was suppressed by stale rumble deduplication state.");
+            Assert.IsTrue(device.LastRightLightFast > 0,
+                "The repeated effect did not restart the light motor.");
+        });
+    }
+
+    [TestMethod]
+    public void ReaderDrivenPcmArmsAndCapsTheExpiryWait()
+    {
+        WithRecordingDs4((output, device) =>
+        {
+            var signal = (AutoResetEvent)typeof(ViiperOutDevice)
+                .GetField("feedbackSpeakerSignal", PrivateInstance)!
+                .GetValue(output)!;
+            while (signal.WaitOne(0))
+            {
+            }
+
+            ApplyFeedback(output, BuildToneFrames(750.0, 1)[0]);
+
+            Assert.IsTrue(signal.WaitOne(0),
+                "Reader-driven PCM did not wake the speaker dispatch worker.");
+            int waitMilliseconds = (int)typeof(ViiperOutDevice)
+                .GetMethod("GetPcmRumbleExpiryWaitMilliseconds", PrivateInstance)!
+                .Invoke(output, new object[] { 100 })!;
+            Assert.IsTrue(waitMilliseconds > 0 && waitMilliseconds <= 50,
+                $"The empty-queue wait was not capped to the PCM deadline: {waitMilliseconds} ms.");
+        });
+    }
+
+    [TestMethod]
+    public void SpeakerWorkerRetiresReaderDrivenPcmWithAnEmptyQueue()
+    {
+        WithRecordingDs4((output, device) =>
+        {
+            SetField(typeof(OutputDevice), output, "connected", true);
+            SetField(typeof(ViiperOutDevice), output,
+                "feedbackDispatchGeneration", 1L);
+            SetField(typeof(ViiperOutDevice), output,
+                "feedbackDispatchStopRequested", false);
+            SetField(typeof(ViiperOutDevice), output,
+                "activeStreamSupportsRealtimeHaptics", true);
+            ApplyFeedback(output, BuildToneFrames(750.0, 1)[0]);
+            Assert.IsTrue(device.LastRightLightFast > 0,
+                "The reader-driven test frame did not start rumble.");
+
+            Exception dispatchError = null;
+            Thread worker = new(() =>
+            {
+                try
+                {
+                    typeof(ViiperOutDevice).GetMethod(
+                            "FeedbackSpeakerDispatchLoop", PrivateInstance)!
+                        .Invoke(output, new object[] { 1L });
+                }
+                catch (Exception ex)
+                {
+                    dispatchError = ex.InnerException ?? ex;
+                }
+            });
+            long started = Stopwatch.GetTimestamp();
+            try
+            {
+                worker.Start();
+                while (device.LastZeroRumbleTimestamp == 0 &&
+                    Stopwatch.GetElapsedTime(started).TotalMilliseconds < 250)
+                {
+                    Thread.Sleep(1);
+                }
+            }
+            finally
+            {
+                SetField(typeof(ViiperOutDevice), output,
+                    "feedbackDispatchGeneration", 2L);
+                var signal = (AutoResetEvent)typeof(ViiperOutDevice)
+                    .GetField("feedbackSpeakerSignal", PrivateInstance)!
+                    .GetValue(output)!;
+                signal.Set();
+                Assert.IsTrue(worker.Join(1000),
+                    "The speaker dispatch worker did not stop after its generation retired.");
+            }
+
+            Assert.IsNull(dispatchError,
+                $"The speaker dispatch worker failed: {dispatchError}");
+            Assert.AreEqual((byte)0, device.LastRightLightFast,
+                "The empty-queue speaker worker did not retire PCM rumble.");
+            double expiryMilliseconds = Stopwatch.GetElapsedTime(
+                device.LastNonzeroRumbleTimestamp,
+                device.LastZeroRumbleTimestamp).TotalMilliseconds;
+            Assert.IsTrue(expiryMilliseconds < 90.0,
+                $"PCM rumble retired after {expiryMilliseconds:0.0} ms instead of near its 50 ms deadline.");
         });
     }
 
@@ -140,12 +259,22 @@ public class DualSenseRumbleOrderingTests
         public int RumbleCalls { get; private set; }
         public byte LastRightLightFast { get; private set; }
         public byte LastLeftHeavySlow { get; private set; }
+        public long LastNonzeroRumbleTimestamp { get; private set; }
+        public long LastZeroRumbleTimestamp { get; private set; }
 
         public override void setRumble(byte rightLightFastMotor, byte leftHeavySlowMotor)
         {
             RumbleCalls++;
             LastRightLightFast = rightLightFastMotor;
             LastLeftHeavySlow = leftHeavySlowMotor;
+            if (rightLightFastMotor == 0 && leftHeavySlowMotor == 0)
+            {
+                LastZeroRumbleTimestamp = Stopwatch.GetTimestamp();
+            }
+            else
+            {
+                LastNonzeroRumbleTimestamp = Stopwatch.GetTimestamp();
+            }
         }
     }
 
