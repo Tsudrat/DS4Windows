@@ -44,6 +44,7 @@ namespace DS4Windows.Haptics
         private readonly BiquadFilter[,] highPass = new BiquadFilter[2, 2];
         private readonly double[] previousCommand = new double[2];
         private readonly double[] motorModelSpeed = new double[2];
+        private readonly double[] pendingMotorModelCommand = new double[2];
         private readonly int[] offFrames = new int[2];
         private readonly int[] startupFramesRemaining = new int[2];
 
@@ -77,6 +78,7 @@ namespace DS4Windows.Haptics
         private double pulseLowLevel;
         private double pulseHighLevel;
         private int transientCooldown;
+        private bool motorModelUpdatePending;
 
         public DualSensePcmRumbleConverter()
         {
@@ -103,6 +105,7 @@ namespace DS4Windows.Haptics
                     nameof(frame));
             }
 
+            FinalizePendingMotorModelStep();
             for (int sample = 0; sample < SamplesPerChannelPerFrame; sample++)
             {
                 double left = unchecked((sbyte)frame[sample * 2]) / 128.0;
@@ -120,6 +123,8 @@ namespace DS4Windows.Haptics
             Array.Clear(motorModelSpeed);
             Array.Clear(offFrames);
             Array.Clear(startupFramesRemaining);
+            Array.Clear(pendingMotorModelCommand);
+            motorModelUpdatePending = false;
             silentFrames = 0;
         }
 
@@ -144,7 +149,6 @@ namespace DS4Windows.Haptics
             pulseLowLevel = 0.0;
             pulseHighLevel = 0.0;
             transientCooldown = 0;
-            Array.Clear(motorModelSpeed);
             Array.Clear(startupFramesRemaining);
         }
 
@@ -324,7 +328,7 @@ namespace DS4Windows.Haptics
                 previousCommand[motor] = 0.0;
                 offFrames[motor]++;
                 startupFramesRemaining[motor] = 0;
-                UpdateMotorModel(motor, 0.0);
+                QueueMotorModelCommand(motor, 0.0);
                 return 0;
             }
 
@@ -352,8 +356,42 @@ namespace DS4Windows.Haptics
             normalized = Math.Max(0.0, normalized - BrakeGain * modelOverspeed);
             previousCommand[motor] = normalized;
             offFrames[motor] = 0;
-            UpdateMotorModel(motor, normalized);
+            QueueMotorModelCommand(motor, normalized);
             return (byte)Math.Round(Math.Clamp(normalized, 0.0, 1.0) * byte.MaxValue);
+        }
+
+        // Motor compensation must follow the command that actually drove the
+        // motors. The compositor can replace the pending PCM-only command
+        // with the composited command before the model advances one frame.
+        internal void ObserveCompositedMotorCommand(byte heavySlow, byte lightFast)
+        {
+            if (!motorModelUpdatePending)
+            {
+                return;
+            }
+
+            pendingMotorModelCommand[0] = heavySlow / (double)byte.MaxValue;
+            pendingMotorModelCommand[1] = lightFast / (double)byte.MaxValue;
+            FinalizePendingMotorModelStep();
+        }
+
+        private void QueueMotorModelCommand(int motor, double command)
+        {
+            pendingMotorModelCommand[motor] = command;
+            motorModelUpdatePending = true;
+        }
+
+        private void FinalizePendingMotorModelStep()
+        {
+            if (!motorModelUpdatePending)
+            {
+                return;
+            }
+
+            UpdateMotorModel(0, pendingMotorModelCommand[0]);
+            UpdateMotorModel(1, pendingMotorModelCommand[1]);
+            Array.Clear(pendingMotorModelCommand);
+            motorModelUpdatePending = false;
         }
 
         private void UpdateMotorModel(int motor, double command)
