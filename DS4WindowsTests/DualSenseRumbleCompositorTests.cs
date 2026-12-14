@@ -57,6 +57,40 @@ public class DualSenseRumbleCompositorTests
             "The repeated effect did not restart the light motor.");
     }
 
+
+    [TestMethod]
+    public void CompatibilityRumbleInformsPcmMotorCompensation()
+    {
+        byte[] silence = new byte[DualSensePcmRumbleConverter.InterleavedFrameLength];
+        byte[] weakTone = BuildToneFrame(750.0, amplitude: 5.0);
+
+        var afterCompatibilityRecorder = new PublicationRecorder();
+        var afterCompatibilityClock = new ManualClock();
+        object target = new();
+        DualSenseRumbleCompositor afterCompatibility = Create(
+            afterCompatibilityRecorder, afterCompatibilityClock);
+        for (int frameIndex = 0; frameIndex < 6; frameIndex++)
+        {
+            afterCompatibility.Apply(target, 0, 1, 1,
+                compatibilityLightFast: 220, compatibilityHeavySlow: 0, silence);
+            afterCompatibilityClock.NowMilliseconds += 10;
+        }
+        afterCompatibility.Apply(target, 0, 1, 1, 0, 0, weakTone);
+
+        var cleanRecorder = new PublicationRecorder();
+        var cleanClock = new ManualClock();
+        DualSenseRumbleCompositor clean = Create(cleanRecorder, cleanClock);
+        for (int frameIndex = 0; frameIndex < 6; frameIndex++)
+        {
+            clean.Apply(target, 0, 1, 1, 0, 0, silence);
+            cleanClock.NowMilliseconds += 10;
+        }
+        clean.Apply(target, 0, 1, 1, 0, 0, weakTone);
+
+        Assert.IsTrue(afterCompatibilityRecorder.LastLightFast < cleanRecorder.LastLightFast,
+            $"Strong compatibility rumble should leave the motor model coasting, got after-compat={afterCompatibilityRecorder.LastLightFast}, clean={cleanRecorder.LastLightFast}.");
+    }
+
     [TestMethod]
     public void ScalarOnlyGenerationChangeRetiresThePreviousPcmLease()
     {
@@ -309,7 +343,7 @@ public class DualSenseRumbleCompositorTests
         new(recorder.Publish, null, clock.GetTimestamp,
             clock.GetElapsedMilliseconds);
 
-    private static byte[] BuildToneFrame(double frequencyHz)
+    private static byte[] BuildToneFrame(double frequencyHz, double amplitude = 80.0)
     {
         byte[] frame = new byte[DualSensePcmRumbleConverter.InterleavedFrameLength];
         double phaseStep = 2.0 * Math.PI * frequencyHz /
@@ -318,7 +352,7 @@ public class DualSenseRumbleCompositorTests
         for (int sample = 0; sample <
             DualSensePcmRumbleConverter.SamplesPerChannelPerFrame; sample++)
         {
-            byte value = unchecked((byte)(sbyte)Math.Round(Math.Sin(phase) * 80.0));
+            byte value = unchecked((byte)(sbyte)Math.Round(Math.Sin(phase) * amplitude));
             frame[sample * 2] = value;
             frame[sample * 2 + 1] = value;
             phase += phaseStep;

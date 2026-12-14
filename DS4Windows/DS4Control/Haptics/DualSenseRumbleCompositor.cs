@@ -326,6 +326,12 @@ namespace DS4Windows.Haptics
                 published = true;
             }
 
+            if (publicationKnown)
+            {
+                converter.ObserveCompositedMotorCommand(
+                    publishedHeavySlow, publishedLightFast);
+            }
+
             return new RumbleComposition(effectiveLightFast,
                 effectiveHeavySlow, pcmLeaseActive, published);
         }

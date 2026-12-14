@@ -67,14 +67,10 @@ public class DualSensePcmRumbleConverterTests
         var afterLoudBurst = new DualSensePcmRumbleConverter();
         RunTone(afterLoudBurst, 750.0, 8, amplitude: 80.0);
         byte[] silence = new byte[DualSensePcmRumbleConverter.InterleavedFrameLength];
-        afterLoudBurst.ProcessInterleavedFrame(silence);
-        afterLoudBurst.ProcessInterleavedFrame(silence);
-        afterLoudBurst.ProcessInterleavedFrame(silence);
+        RunSilence(afterLoudBurst, 20);
 
         var cleanSilence = new DualSensePcmRumbleConverter();
-        cleanSilence.ProcessInterleavedFrame(silence);
-        cleanSilence.ProcessInterleavedFrame(silence);
-        cleanSilence.ProcessInterleavedFrame(silence);
+        RunSilence(cleanSilence, 20);
 
         for (int frameIndex = 0; frameIndex < 3; frameIndex++)
         {
@@ -87,6 +83,26 @@ public class DualSensePcmRumbleConverterTests
         }
     }
 
+
+    [TestMethod]
+    public void HardSilencePreservesTheCoastingMotorEstimate()
+    {
+        byte[] silence = new byte[DualSensePcmRumbleConverter.InterleavedFrameLength];
+        var afterLoudBurst = new DualSensePcmRumbleConverter();
+        RunTone(afterLoudBurst, 750.0, 18, amplitude: 80.0);
+        afterLoudBurst.ProcessInterleavedFrame(silence);
+        afterLoudBurst.ProcessInterleavedFrame(silence);
+
+        var cleanSilence = new DualSensePcmRumbleConverter();
+        cleanSilence.ProcessInterleavedFrame(silence);
+        cleanSilence.ProcessInterleavedFrame(silence);
+
+        PcmRumbleOutput afterCoasting = RunTone(afterLoudBurst, 750.0, 1, amplitude: 5.0);
+        PcmRumbleOutput afterCleanSilence = RunTone(cleanSilence, 750.0, 1, amplitude: 5.0);
+
+        Assert.IsTrue(afterCoasting.LightFast < afterCleanSilence.LightFast,
+            $"A coasting motor should reduce the weak follow-on drive, got coasting={afterCoasting.LightFast}, clean={afterCleanSilence.LightFast}.");
+    }
 
     [TestMethod]
     public void StereoAttackBiasesTheMatchingGripWithoutCapturingTheBody()
@@ -138,6 +154,16 @@ public class DualSensePcmRumbleConverterTests
         var converter = new DualSensePcmRumbleConverter();
         Assert.ThrowsExactly<ArgumentException>(() =>
             converter.ProcessInterleavedFrame(new byte[63]));
+    }
+
+
+    private static void RunSilence(DualSensePcmRumbleConverter converter, int frames)
+    {
+        byte[] silence = new byte[DualSensePcmRumbleConverter.InterleavedFrameLength];
+        for (int frameIndex = 0; frameIndex < frames; frameIndex++)
+        {
+            converter.ProcessInterleavedFrame(silence);
+        }
     }
 
     private static PcmRumbleOutput RunTone(
