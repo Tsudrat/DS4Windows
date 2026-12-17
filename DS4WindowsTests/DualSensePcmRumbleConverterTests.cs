@@ -62,6 +62,79 @@ public class DualSensePcmRumbleConverterTests
     }
 
     [TestMethod]
+    public void LegacyNegativeOneLsbResidueBehavesLikeSilence()
+    {
+        var residue = new DualSensePcmRumbleConverter();
+        var silence = new DualSensePcmRumbleConverter();
+        byte[] residueFrame = new byte[DualSensePcmRumbleConverter.InterleavedFrameLength];
+        byte[] silentFrame = new byte[DualSensePcmRumbleConverter.InterleavedFrameLength];
+        for (int index = 0; index < residueFrame.Length; index++)
+        {
+            residueFrame[index] = 0xff;
+        }
+
+        for (int frameIndex = 0; frameIndex < 6; frameIndex++)
+        {
+            PcmRumbleOutput actual = residue.ProcessInterleavedFrame(residueFrame);
+            PcmRumbleOutput expected = silence.ProcessInterleavedFrame(silentFrame);
+            Assert.AreEqual(expected.HeavySlow, actual.HeavySlow);
+            Assert.AreEqual(expected.LightFast, actual.LightFast);
+        }
+    }
+
+    [TestMethod]
+    public void NegativeOneLsbRemainsSignalForSymmetricallyTruncatedInput()
+    {
+        var converter = new DualSensePcmRumbleConverter();
+        byte[] frame = new byte[DualSensePcmRumbleConverter.InterleavedFrameLength];
+        for (int index = 0; index < frame.Length; index++)
+        {
+            frame[index] = 0xff;
+        }
+
+        PcmRumbleOutput output = converter.ProcessInterleavedFrame(frame,
+            legacyBox16Quantization: false);
+
+        Assert.IsTrue(output.HeavySlow > 0 || output.LightFast > 0,
+            "A symmetrically truncated -1 LSB sample is a real weak input, not legacy quantization residue.");
+    }
+
+    [TestMethod]
+    public void WeakBipolarOneLsbFramesKeepTheirNegativeHalfWaves()
+    {
+        var legacy = new DualSensePcmRumbleConverter();
+        var symmetric = new DualSensePcmRumbleConverter();
+        byte[] frame = new byte[DualSensePcmRumbleConverter.InterleavedFrameLength];
+        for (int sample = 0; sample < DualSensePcmRumbleConverter.SamplesPerChannelPerFrame; sample++)
+        {
+            byte value = unchecked((byte)(sbyte)(sample % 2 == 0 ? 1 : -1));
+            frame[sample * 2] = value;
+            frame[sample * 2 + 1] = value;
+        }
+
+        PcmRumbleOutput actual = legacy.ProcessInterleavedFrame(frame,
+            legacyBox16Quantization: true);
+        PcmRumbleOutput expected = symmetric.ProcessInterleavedFrame(frame,
+            legacyBox16Quantization: false);
+
+        Assert.AreEqual(expected.HeavySlow, actual.HeavySlow);
+        Assert.AreEqual(expected.LightFast, actual.LightFast);
+    }
+
+    [TestMethod]
+    public void FullScaleNegativeInputDoesNotOverflowTheFrameScan()
+    {
+        var converter = new DualSensePcmRumbleConverter();
+        byte[] frame = new byte[DualSensePcmRumbleConverter.InterleavedFrameLength];
+        for (int index = 0; index < frame.Length; index++)
+        {
+            frame[index] = 0x80;
+        }
+
+        converter.ProcessInterleavedFrame(frame);
+    }
+
+    [TestMethod]
     public void HardSilenceClearsLoudEnergyBeforeAQuietEffect()
     {
         var afterLoudBurst = new DualSensePcmRumbleConverter();

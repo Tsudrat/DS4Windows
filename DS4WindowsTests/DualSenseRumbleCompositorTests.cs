@@ -32,6 +32,32 @@ public class DualSenseRumbleCompositorTests
     }
 
     [TestMethod]
+    public void PcmInputConversionModeReachesTheConverter()
+    {
+        object target = new();
+        byte[] residue = new byte[DualSensePcmRumbleConverter.InterleavedFrameLength];
+        for (int index = 0; index < residue.Length; index++)
+        {
+            residue[index] = 0xff;
+        }
+
+        var legacyRecorder = new PublicationRecorder();
+        DualSenseRumbleCompositor legacy = Create(legacyRecorder, new ManualClock());
+        RumbleComposition legacyComposition = legacy.Apply(target, 0, 1, 1,
+            0, 0, residue, legacyBox16Quantization: true);
+
+        var symmetricRecorder = new PublicationRecorder();
+        DualSenseRumbleCompositor symmetric = Create(symmetricRecorder, new ManualClock());
+        RumbleComposition symmetricComposition = symmetric.Apply(target, 0, 1, 1,
+            0, 0, residue, legacyBox16Quantization: false);
+
+        Assert.AreEqual((byte)0, legacyComposition.HeavySlow);
+        Assert.AreEqual((byte)0, legacyComposition.LightFast);
+        Assert.IsTrue(symmetricComposition.HeavySlow > 0 || symmetricComposition.LightFast > 0,
+            "The converter did not receive the symmetric-truncation input mode.");
+    }
+
+    [TestMethod]
     public void RepeatedPcmEffectRepublishesAfterLeaseExpiry()
     {
         var recorder = new PublicationRecorder();

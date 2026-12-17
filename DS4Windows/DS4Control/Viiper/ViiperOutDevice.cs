@@ -7206,7 +7206,8 @@ namespace DS4Windows
                                 dualSenseRumbleCompositor.Apply(device, deviceIndex,
                                     nativeOutputStreamGeneration,
                                     targetBindingRevision,
-                                    lightFast, heavySlow, pcmFrame);
+                                    lightFast, heavySlow, pcmFrame,
+                                    ActiveHapticsConverter == ViiperHapticsConverter.Legacy);
                             lightFast = composition.LightFast;
                             heavySlow = composition.HeavySlow;
                         }
