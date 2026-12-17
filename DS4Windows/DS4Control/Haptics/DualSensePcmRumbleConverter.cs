@@ -39,6 +39,14 @@ namespace DS4Windows.Haptics
         private const double MaskRatio = 0.35;
         private const double FeedforwardGain = 0.35;
         private const double BrakeGain = 0.50;
+        private const double HighFrequencyOutputGain = 1.15;
+        private const double OwnerEnterShare = 0.55;
+        private const double OwnerSwitchShare = 0.62;
+        private const double OwnerClampMargin = 0.05;
+        private const double OwnerMinimumAmplitude = 0.015;
+        private const int OwnerEnterConfirmFrames = 2;
+        private const int OwnerSwitchConfirmFrames = 3;
+        private const int OwnerSilenceResetFrames = 12;
 
         private readonly BiquadFilter[,] lowPass = new BiquadFilter[2, 2];
         private readonly BiquadFilter[,] highPass = new BiquadFilter[2, 2];
@@ -67,6 +75,8 @@ namespace DS4Windows.Haptics
         private double lowPowerEnvelope;
         private double highPowerEnvelope;
         private double totalPowerEnvelope;
+        private double leftPowerEnvelope;
+        private double rightPowerEnvelope;
         private double fastLowPower;
         private double slowLowPower;
         private double fastHighPower;
@@ -78,6 +88,10 @@ namespace DS4Windows.Haptics
         private double pulseLowLevel;
         private double pulseHighLevel;
         private int transientCooldown;
+        // -1 high, +1 low, 0 undecided.
+        private int frequencyOwner;
+        private int frequencyOwnerCount;
+        private int frequencyOwnerCandidate;
         private bool motorModelUpdatePending;
 
         public DualSensePcmRumbleConverter()
@@ -161,6 +175,9 @@ namespace DS4Windows.Haptics
             Array.Clear(pendingMotorModelCommand);
             motorModelUpdatePending = false;
             silentFrames = 0;
+            frequencyOwner = 0;
+            frequencyOwnerCount = 0;
+            frequencyOwnerCandidate = 0;
         }
 
         private void ClearEnergyState()
@@ -176,6 +193,8 @@ namespace DS4Windows.Haptics
             lowPowerEnvelope = 0.0;
             highPowerEnvelope = 0.0;
             totalPowerEnvelope = 0.0;
+            leftPowerEnvelope = 0.0;
+            rightPowerEnvelope = 0.0;
             fastLowPower = slowLowPower = 0.0;
             fastHighPower = slowHighPower = 0.0;
             fastTotalPower = slowTotalPower = 0.0;
@@ -185,6 +204,9 @@ namespace DS4Windows.Haptics
             pulseHighLevel = 0.0;
             transientCooldown = 0;
             Array.Clear(startupFramesRemaining);
+            // Frequency ownership intentionally survives this hard reset; it has
+            // a separate, longer silence lease so very short gaps do not look
+            // like frequency reversals. Reset() still clears it fully.
         }
 
         private void ProcessSample(double left, double right)
@@ -243,6 +265,8 @@ namespace DS4Windows.Haptics
             lowPowerEnvelope = Follow(lowPowerEnvelope, lowNowPower);
             highPowerEnvelope = Follow(highPowerEnvelope, highNowPower);
             totalPowerEnvelope = Follow(totalPowerEnvelope, totalNowPower);
+            leftPowerEnvelope = Follow(leftPowerEnvelope, totalNowLeft);
+            rightPowerEnvelope = Follow(rightPowerEnvelope, totalNowRight);
             fastLowPower += fastAttack * (lowNowPower - fastLowPower);
             slowLowPower += slowAttack * (lowNowPower - slowLowPower);
             fastHighPower += fastAttack * (highNowPower - fastHighPower);
@@ -255,12 +279,20 @@ namespace DS4Windows.Haptics
             // unfiltered envelope decides how much output is needed now.
             double bandPower = Math.Max(lowPowerEnvelope + highPowerEnvelope, 1e-12);
             double totalAmplitude = Math.Sqrt(Math.Max(0.0, totalPowerEnvelope));
-            double lowTotal = totalAmplitude * Math.Max(0.0, lowPowerEnvelope) / bandPower;
-            double highTotal = totalAmplitude * Math.Max(0.0, highPowerEnvelope) / bandPower;
+            double rawLowShare = Math.Max(0.0, lowPowerEnvelope) / bandPower;
+            double lowShare = FrequencyOwnershipShare(rawLowShare);
+            double lowTotal = totalAmplitude * lowShare;
+            double highTotal = totalAmplitude * (1.0 - lowShare);
 
             double bandTotal = lowTotal + highTotal + 1e-12;
             lowTotal *= DominanceKeep(lowTotal, bandTotal);
             highTotal *= DominanceKeep(highTotal, bandTotal);
+
+            double leftAmplitude = Math.Sqrt(Math.Max(0.0, leftPowerEnvelope));
+            double rightAmplitude = Math.Sqrt(Math.Max(0.0, rightPowerEnvelope));
+            double stereoTotal = leftAmplitude + rightAmplitude + 1e-12;
+            double stereoAsymmetry = Math.Abs(leftAmplitude - rightAmplitude) / stereoTotal;
+            highTotal *= 1.0 + (HighFrequencyOutputGain - 1.0) * (1.0 - stereoAsymmetry);
 
             double heavy = lowTotal;
             double light = highTotal;
@@ -336,6 +368,13 @@ namespace DS4Windows.Haptics
                 }
             }
 
+            if (silentFrames > OwnerSilenceResetFrames)
+            {
+                frequencyOwner = 0;
+                frequencyOwnerCount = 0;
+                frequencyOwnerCandidate = 0;
+            }
+
             if (silentFrames >= 2)
             {
                 if (silentFrames == 2)
@@ -348,6 +387,91 @@ namespace DS4Windows.Haptics
             }
 
             return new PcmRumbleOutput(MapMotor(heavy, 0), MapMotor(light, 1));
+        }
+
+        private double FrequencyOwnershipShare(double rawLowShare)
+        {
+            double ClampToOwner(double share)
+            {
+                if (frequencyOwner > 0)
+                {
+                    return Math.Max(share, 0.5 + OwnerClampMargin);
+                }
+                if (frequencyOwner < 0)
+                {
+                    return Math.Min(share, 0.5 - OwnerClampMargin);
+                }
+                return share;
+            }
+
+            // Silence and one-LSB residue have no reliable frequency identity.
+            // Do not let them seize ownership; hold the last event across very
+            // short gaps instead. Longer silence resets the state below.
+            if (Math.Sqrt(Math.Max(0.0, totalPowerEnvelope)) < OwnerMinimumAmplitude)
+            {
+                return ClampToOwner(rawLowShare);
+            }
+
+            double highShare = 1.0 - rawLowShare;
+            int candidate = frequencyOwner;
+            if (frequencyOwner > 0 && highShare > OwnerSwitchShare)
+            {
+                candidate = -1;
+            }
+            else if (frequencyOwner < 0 && rawLowShare > OwnerSwitchShare)
+            {
+                candidate = 1;
+            }
+
+            if (frequencyOwner == 0)
+            {
+                int entering = 0;
+                if (rawLowShare > OwnerEnterShare)
+                {
+                    entering = 1;
+                }
+                else if (highShare > OwnerEnterShare)
+                {
+                    entering = -1;
+                }
+
+                if (entering == 0)
+                {
+                    frequencyOwnerCandidate = 0;
+                    frequencyOwnerCount = 0;
+                }
+                else if (entering == frequencyOwnerCandidate)
+                {
+                    frequencyOwnerCount++;
+                }
+                else
+                {
+                    frequencyOwnerCandidate = entering;
+                    frequencyOwnerCount = 1;
+                }
+
+                if (frequencyOwnerCandidate != 0 && frequencyOwnerCount >= OwnerEnterConfirmFrames)
+                {
+                    frequencyOwner = frequencyOwnerCandidate;
+                    frequencyOwnerCandidate = 0;
+                    frequencyOwnerCount = 0;
+                }
+            }
+            else if (candidate != frequencyOwner && candidate != 0)
+            {
+                frequencyOwnerCount++;
+                if (frequencyOwnerCount >= OwnerSwitchConfirmFrames)
+                {
+                    frequencyOwner = candidate;
+                    frequencyOwnerCount = 0;
+                }
+            }
+            else
+            {
+                frequencyOwnerCount = 0;
+            }
+
+            return ClampToOwner(rawLowShare);
         }
 
         private double Follow(double current, double target)
