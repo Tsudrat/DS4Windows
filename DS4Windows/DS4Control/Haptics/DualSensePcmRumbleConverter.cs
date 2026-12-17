@@ -43,9 +43,10 @@ namespace DS4Windows.Haptics
         private const double OwnerEnterShare = 0.55;
         private const double OwnerSwitchShare = 0.62;
         private const double OwnerClampMargin = 0.05;
+        private const double OwnerClearOppositeShare = 0.80;
         private const double OwnerMinimumAmplitude = 0.015;
         private const int OwnerEnterConfirmFrames = 2;
-        private const int OwnerSwitchConfirmFrames = 3;
+        private const int OwnerSwitchConfirmFrames = 4;
         private const int OwnerSilenceResetFrames = 12;
 
         private readonly BiquadFilter[,] lowPass = new BiquadFilter[2, 2];
@@ -399,6 +400,14 @@ namespace DS4Windows.Haptics
         {
             double ClampToOwner(double share)
             {
+                // A decisive opposite spectrum is a real migration, not noise;
+                // keep the clamp only for ambiguous band evidence.
+                bool clearOpposite = (frequencyOwner > 0 && 1.0 - share > OwnerClearOppositeShare) ||
+                    (frequencyOwner < 0 && share > OwnerClearOppositeShare);
+                if (clearOpposite)
+                {
+                    return share;
+                }
                 if (frequencyOwner > 0)
                 {
                     return Math.Max(share, 0.5 + OwnerClampMargin);
