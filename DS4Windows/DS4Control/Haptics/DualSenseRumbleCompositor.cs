@@ -94,7 +94,7 @@ namespace DS4Windows.Haptics
             int nextTargetIndex, long nextStreamGeneration,
             long nextTargetBindingRevision,
             byte compatibilityLightFast, byte compatibilityHeavySlow,
-            ReadOnlySpan<byte> pcmFrame)
+            ReadOnlySpan<byte> pcmFrame, bool legacyBox16Quantization = true)
         {
             ArgumentNullException.ThrowIfNull(nextTarget);
 
@@ -115,7 +115,7 @@ namespace DS4Windows.Haptics
                 {
                     bool wasLeaseActive = pcmLeaseActive;
                     PcmRumbleOutput output =
-                        converter.ProcessInterleavedFrame(pcmFrame);
+                        converter.ProcessInterleavedFrame(pcmFrame, legacyBox16Quantization);
                     pcmLightFast = output.LightFast;
                     pcmHeavySlow = output.HeavySlow;
                     // The lease represents media arrival, not merely a
