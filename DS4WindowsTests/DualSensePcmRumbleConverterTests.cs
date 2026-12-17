@@ -26,7 +26,7 @@ public class DualSensePcmRumbleConverterTests
         Assert.IsTrue(output.LightFast > output.HeavySlow,
             $"750 Hz energy routed heavy={output.HeavySlow}, light={output.LightFast}.");
         Assert.AreEqual((byte)0, output.HeavySlow);
-        Assert.AreEqual((byte)232, output.LightFast);
+        Assert.AreEqual((byte)255, output.LightFast);
     }
 
     [TestMethod]
@@ -225,6 +225,43 @@ public class DualSensePcmRumbleConverterTests
     }
 
     [TestMethod]
+    public void HighFrequencyCompensationDoesNotEraseLateralizedBodies()
+    {
+        var centered = new DualSensePcmRumbleConverter();
+        PcmRumbleOutput centeredOutput = RunTone(centered, 240.0, 18,
+            leftScale: 1.0, rightScale: 1.0);
+
+        var lateral = new DualSensePcmRumbleConverter();
+        PcmRumbleOutput lateralOutput = RunTone(lateral, 240.0, 18,
+            leftScale: 1.0, rightScale: 0.0);
+
+        Assert.IsTrue(centeredOutput.LightFast > lateralOutput.LightFast,
+            $"Centered high-frequency output={centeredOutput.LightFast}, lateral output={lateralOutput.LightFast}.");
+        Assert.IsTrue(lateralOutput.LightFast > 0,
+            "A lateralized high-frequency body should still be audible.");
+        Assert.AreEqual((byte)177, lateralOutput.LightFast);
+    }
+
+    [TestMethod]
+    public void FrequencyOwnershipReleasesWhenTheOppositeBandIsPersistent()
+    {
+        var converter = new DualSensePcmRumbleConverter();
+        RunTone(converter, 60.0, 18);
+
+        PcmRumbleOutput[] transition = RunToneSequence(converter, 240.0, 12);
+
+        Assert.IsTrue(transition[0].HeavySlow > 0,
+            "Low-frequency ownership should not disappear on the first high-frequency frame.");
+        Assert.AreEqual((byte)104, transition[0].HeavySlow);
+        Assert.AreEqual((byte)190, transition[0].LightFast);
+        Assert.AreEqual((byte)0, transition[3].HeavySlow);
+        Assert.AreEqual((byte)255, transition[3].LightFast);
+        Assert.AreEqual((byte)0, transition[^1].HeavySlow,
+            "Persistent high-frequency energy should release low-frequency ownership.");
+        Assert.IsTrue(transition[^1].LightFast > 0);
+    }
+
+    [TestMethod]
     public void ProcessingAllocatesNothingAfterWarmup()
     {
         var converter = new DualSensePcmRumbleConverter();
@@ -268,8 +305,8 @@ public class DualSensePcmRumbleConverterTests
 
     private static PcmRumbleOutput RunTone(
         DualSensePcmRumbleConverter converter, double frequencyHz, int frames,
-        double amplitude = 80.0) =>
-        RunToneSequence(converter, frequencyHz, frames, amplitude)[^1];
+        double amplitude = 80.0, double leftScale = 1.0, double rightScale = 1.0) =>
+        RunToneSequence(converter, frequencyHz, frames, amplitude, leftScale, rightScale)[^1];
 
     private static PcmRumbleOutput[] RunToneSequence(
         DualSensePcmRumbleConverter converter, double frequencyHz, int frames,
