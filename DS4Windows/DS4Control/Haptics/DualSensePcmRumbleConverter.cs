@@ -96,7 +96,8 @@ namespace DS4Windows.Haptics
             fastAttack = 1.0 - Math.Exp(-FrameMs / 4.0);
         }
 
-        public PcmRumbleOutput ProcessInterleavedFrame(ReadOnlySpan<byte> frame)
+        public PcmRumbleOutput ProcessInterleavedFrame(ReadOnlySpan<byte> frame,
+            bool legacyBox16Quantization = true)
         {
             if (frame.Length != InterleavedFrameLength)
             {
@@ -106,10 +107,44 @@ namespace DS4Windows.Haptics
             }
 
             FinalizePendingMotorModelStep();
+            bool preserveWeakBipolarLeft = false;
+            bool preserveWeakBipolarRight = false;
+            if (legacyBox16Quantization)
+            {
+                int maxAbsLeft = 0;
+                int maxAbsRight = 0;
+                bool positiveLeft = false;
+                bool positiveRight = false;
+                bool negativeLeft = false;
+                bool negativeRight = false;
+                for (int sample = 0; sample < SamplesPerChannelPerFrame; sample++)
+                {
+                    sbyte leftRaw = unchecked((sbyte)frame[sample * 2]);
+                    sbyte rightRaw = unchecked((sbyte)frame[sample * 2 + 1]);
+                    maxAbsLeft = Math.Max(maxAbsLeft, Math.Abs((int)leftRaw));
+                    maxAbsRight = Math.Max(maxAbsRight, Math.Abs((int)rightRaw));
+                    positiveLeft |= leftRaw > 0;
+                    positiveRight |= rightRaw > 0;
+                    negativeLeft |= leftRaw < 0;
+                    negativeRight |= rightRaw < 0;
+                }
+                preserveWeakBipolarLeft = maxAbsLeft <= 1 && positiveLeft && negativeLeft;
+                preserveWeakBipolarRight = maxAbsRight <= 1 && positiveRight && negativeRight;
+            }
+
             for (int sample = 0; sample < SamplesPerChannelPerFrame; sample++)
             {
-                double left = unchecked((sbyte)frame[sample * 2]) / 128.0;
-                double right = unchecked((sbyte)frame[sample * 2 + 1]) / 128.0;
+                sbyte leftRaw = unchecked((sbyte)frame[sample * 2]);
+                sbyte rightRaw = unchecked((sbyte)frame[sample * 2 + 1]);
+                // Legacy box16 floors every small negative mean to -1 while small
+                // positive means truncate to zero. Exact -1 is therefore quantization
+                // residue, not a trustworthy negative half-cycle of the source wave.
+                // Keep it only when the same weak frame has positive evidence too;
+                // there it may be part of a genuine bipolar sub-LSB oscillation.
+                double left = legacyBox16Quantization && leftRaw == -1 && !preserveWeakBipolarLeft ?
+                    0.0 : leftRaw / 128.0;
+                double right = legacyBox16Quantization && rightRaw == -1 && !preserveWeakBipolarRight ?
+                    0.0 : rightRaw / 128.0;
                 ProcessSample(left, right);
             }
 
