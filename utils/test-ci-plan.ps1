@@ -28,13 +28,18 @@ $cases=@(
  @{Event='workflow_dispatch';Branch='feature/example';Manual='installer';Test='true';Package='installer'},
  @{Event='workflow_dispatch';Branch='main';Manual='installer';Test='true';Package='installer';Candidate='true'},
  @{Event='workflow_dispatch';Branch='main';Manual='none';Test='true';Package='none'},
- @{Event='push';Branch='feature/example';Requests=@([pscustomobject]@{state='open';head=@{ref='feature/example';repo=@{full_name='other/repo'}};base=$request.base});Test='true';Package='none'}
+ @{Event='push';Branch='feature/example';Requests=@([pscustomobject]@{state='open';head=@{ref='feature/example';repo=@{full_name='other/repo'}};base=$request.base});Test='true';Package='none'},
+ @{Event='push';Branch='main';Repo='Tsudrat/DS4Windows';Files=@('DS4Windows/View.xaml');Test='true';Package='none'},
+ @{Event='pull_request';Branch='123/merge';Repo='Tsudrat/DS4Windows';Files=@('.github/workflows/ci-build.yml');Test='true';Package='none'},
+ @{Event='pull_request';Branch='123/merge';Repo='Tsudrat/DS4Windows';Files=@('installer/build-installer.ps1');Test='true';Package='none'},
+ @{Event='workflow_dispatch';Branch='main';Repo='Tsudrat/DS4Windows';Manual='installer';Test='true';Package='installer'}
 )
 $output=Join-Path ([IO.Path]::GetTempPath()) ('ds4w-ci-selection-'+[guid]::NewGuid()+'.txt')
 try {
  foreach($case in $cases) {
   [IO.File]::WriteAllText($output,'')
-  $arguments=@{EventName=$case.Event;Repository=$repo;RefName=$case.Branch;DefaultBranch='main';ChangedFiles=@($case.Files);OutputPath=$output;PullRequestLookup={if($case.Fails){throw 'API failure'};$case.Requests}}
+  $caseRepo=if($case.Repo){$case.Repo}else{$repo}
+  $arguments=@{EventName=$case.Event;Repository=$caseRepo;RefName=$case.Branch;DefaultBranch='main';ChangedFiles=@($case.Files);OutputPath=$output;PullRequestLookup={if($case.Fails){throw 'API failure'};$case.Requests}}
   if($case.Manual){$arguments.ManualPackage=$case.Manual}
   & (Join-Path $PSScriptRoot 'ci-plan.ps1') @arguments
   $actual=ConvertFrom-StringData (Get-Content -LiteralPath $output -Raw)
