@@ -11,6 +11,8 @@ param(
     [scriptblock]$PullRequestLookup
 )
 $ErrorActionPreference = 'Stop'
+$releaseRepository = 'Pav-Osmolski/DS4Windows'
+$releaseAutomation = $Repository -ceq $releaseRepository
 $test = $true
 $package = 'none'
 $reason = 'Validate development source; request preview packages explicitly.'
@@ -39,10 +41,19 @@ if ($EventName -eq 'workflow_dispatch') {
     $test = $false
     $reason = 'Documentation/issue-template changes: text, form and site checks cover this source.'
 } elseif ($EventName -eq 'push' -and $RefName -ceq $DefaultBranch) {
-    $package = 'installer'
-    $reason = 'Validate and compose the exact main release candidate once.'
+    if ($releaseAutomation) {
+        $package = 'installer'
+        $reason = 'Validate and compose the exact main release candidate once.'
+    } else {
+        $reason = 'Non-upstream forks have no release candidate; validate source and request preview packages explicitly.'
+    }
 } elseif ($EventName -eq 'pull_request') {
-    if ($infrastructure) { $package = 'installer'; $reason = 'Packaging/infrastructure change requires pre-merge installer validation.' }
+    if ($infrastructure -and $releaseAutomation) {
+        $package = 'installer'
+        $reason = 'Packaging/infrastructure change requires pre-merge installer validation.'
+    } elseif ($infrastructure) {
+        $reason = 'Infrastructure change in a non-upstream fork; validate source and use manual previews for packaging validation.'
+    }
 } elseif ($EventName -eq 'push') {
     try {
         if ($PullRequestLookup) { $requests = @(& $PullRequestLookup) }
@@ -63,7 +74,7 @@ if ($EventName -eq 'workflow_dispatch') {
     }
 }
 $candidate = $test -and $package -eq 'installer' -and $RefName -ceq $DefaultBranch -and
-    $Repository -ceq 'Pav-Osmolski/DS4Windows' -and $EventName -in @('push','workflow_dispatch')
+    $releaseAutomation -and $EventName -in @('push','workflow_dispatch')
 $values = [ordered]@{test=$test.ToString().ToLowerInvariant();build=($package -ne 'none').ToString().ToLowerInvariant();package=$package;candidate=$candidate.ToString().ToLowerInvariant()}
 if ($OutputPath) { foreach ($entry in $values.GetEnumerator()) { "$($entry.Key)=$($entry.Value)" | Add-Content -LiteralPath $OutputPath -Encoding utf8 } }
 Write-Host "CI selection: $($values | ConvertTo-Json -Compress). $reason"
