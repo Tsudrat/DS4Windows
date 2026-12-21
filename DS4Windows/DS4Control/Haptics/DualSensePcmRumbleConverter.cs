@@ -109,6 +109,8 @@ namespace DS4Windows.Haptics
             FinalizePendingMotorModelStep();
             bool preserveWeakBipolarLeft = false;
             bool preserveWeakBipolarRight = false;
+            bool zeroWeakNegativeResidueLeft = false;
+            bool zeroWeakNegativeResidueRight = false;
             if (legacyBox16Quantization)
             {
                 int maxAbsLeft = 0;
@@ -130,6 +132,8 @@ namespace DS4Windows.Haptics
                 }
                 preserveWeakBipolarLeft = maxAbsLeft <= 1 && positiveLeft && negativeLeft;
                 preserveWeakBipolarRight = maxAbsRight <= 1 && positiveRight && negativeRight;
+                zeroWeakNegativeResidueLeft = maxAbsLeft <= 1 && !preserveWeakBipolarLeft;
+                zeroWeakNegativeResidueRight = maxAbsRight <= 1 && !preserveWeakBipolarRight;
             }
 
             for (int sample = 0; sample < SamplesPerChannelPerFrame; sample++)
@@ -137,13 +141,15 @@ namespace DS4Windows.Haptics
                 sbyte leftRaw = unchecked((sbyte)frame[sample * 2]);
                 sbyte rightRaw = unchecked((sbyte)frame[sample * 2 + 1]);
                 // Legacy box16 floors every small negative mean to -1 while small
-                // positive means truncate to zero. Exact -1 is therefore quantization
-                // residue, not a trustworthy negative half-cycle of the source wave.
+                // positive means truncate to zero. Exact -1 can therefore be quantization
+                // residue rather than a trustworthy negative half-cycle of the source wave.
                 // Keep it only when the same weak frame has positive evidence too;
                 // there it may be part of a genuine bipolar sub-LSB oscillation.
-                double left = legacyBox16Quantization && leftRaw == -1 && !preserveWeakBipolarLeft ?
+                // Leave stronger frames unchanged: their -1 samples may be real
+                // low-amplitude waveform content rather than residue.
+                double left = legacyBox16Quantization && leftRaw == -1 && zeroWeakNegativeResidueLeft ?
                     0.0 : leftRaw / 128.0;
-                double right = legacyBox16Quantization && rightRaw == -1 && !preserveWeakBipolarRight ?
+                double right = legacyBox16Quantization && rightRaw == -1 && zeroWeakNegativeResidueRight ?
                     0.0 : rightRaw / 128.0;
                 ProcessSample(left, right);
             }
