@@ -122,6 +122,33 @@ public class DualSensePcmRumbleConverterTests
     }
 
     [TestMethod]
+    public void StrongBipolarFramesKeepNegativeOneLsbSamples()
+    {
+        var legacy = new DualSensePcmRumbleConverter();
+        var symmetric = new DualSensePcmRumbleConverter();
+        byte[] frame = new byte[DualSensePcmRumbleConverter.InterleavedFrameLength];
+        sbyte[] cycle = { 2, 8, 2, -1, -1, -8, -2, -1 };
+        for (int sample = 0; sample < DualSensePcmRumbleConverter.SamplesPerChannelPerFrame; sample++)
+        {
+            byte value = unchecked((byte)cycle[sample % cycle.Length]);
+            frame[sample * 2] = value;
+            frame[sample * 2 + 1] = value;
+        }
+
+        for (int frameIndex = 0; frameIndex < 4; frameIndex++)
+        {
+            PcmRumbleOutput actual = legacy.ProcessInterleavedFrame(frame,
+                legacyBox16Quantization: true);
+            PcmRumbleOutput expected = symmetric.ProcessInterleavedFrame(frame,
+                legacyBox16Quantization: false);
+            Assert.AreEqual(expected.HeavySlow, actual.HeavySlow,
+                $"Strong-frame -1 LSB samples must not be treated as weak-tail residue at frame {frameIndex}.");
+            Assert.AreEqual(expected.LightFast, actual.LightFast,
+                $"Strong-frame -1 LSB samples must not be treated as weak-tail residue at frame {frameIndex}.");
+        }
+    }
+
+    [TestMethod]
     public void FullScaleNegativeInputDoesNotOverflowTheFrameScan()
     {
         var converter = new DualSensePcmRumbleConverter();
