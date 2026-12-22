@@ -419,12 +419,13 @@ namespace DS4Windows.Haptics
                 return share;
             }
 
-            // Silence and one-LSB residue have no reliable frequency identity.
-            // Do not let them seize ownership; hold the last event across very
-            // short gaps instead. Longer silence resets the state below.
+            // Very quiet input may still be audible, even though it is not
+            // reliable enough to create or migrate the stored owner. Leave the
+            // ownership state unchanged, but do not force that input onto the
+            // previous owner's motor.
             if (Math.Sqrt(Math.Max(0.0, totalPowerEnvelope)) < OwnerMinimumAmplitude)
             {
-                return ClampToOwner(rawLowShare);
+                return rawLowShare;
             }
 
             double highShare = 1.0 - rawLowShare;
