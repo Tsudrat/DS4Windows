@@ -262,6 +262,19 @@ public class DualSensePcmRumbleConverterTests
     }
 
     [TestMethod]
+    public void QuietOppositeBandEffectDoesNotInheritOwnerClamp()
+    {
+        var converter = new DualSensePcmRumbleConverter();
+        RunTone(converter, 60.0, 18, amplitude: 80.0);
+        RunSilence(converter, 4);
+
+        PcmRumbleOutput output = RunTone(converter, 138.0, 18, amplitude: 2.0);
+
+        Assert.IsTrue(output.LightFast > output.HeavySlow,
+            $"A quiet high-band effect should not be forced onto the heavy motor: heavy={output.HeavySlow}, light={output.LightFast}.");
+    }
+
+    [TestMethod]
     public void ProcessingAllocatesNothingAfterWarmup()
     {
         var converter = new DualSensePcmRumbleConverter();
