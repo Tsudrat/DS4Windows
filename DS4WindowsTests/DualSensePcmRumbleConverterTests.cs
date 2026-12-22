@@ -275,6 +275,19 @@ public class DualSensePcmRumbleConverterTests
     }
 
     [TestMethod]
+    public void SilentFramesDoNotConfirmFrequencyOwnership()
+    {
+        var converter = new DualSensePcmRumbleConverter();
+        RunTone(converter, 60.0, 1, amplitude: 80.0);
+        RunSilence(converter, 4);
+
+        PcmRumbleOutput output = RunTone(converter, 125.0, 18, amplitude: 50.0);
+
+        Assert.IsTrue(output.LightFast > output.HeavySlow,
+            $"Silent frames must not manufacture low-band ownership: heavy={output.HeavySlow}, light={output.LightFast}.");
+    }
+
+    [TestMethod]
     public void ProcessingAllocatesNothingAfterWarmup()
     {
         var converter = new DualSensePcmRumbleConverter();

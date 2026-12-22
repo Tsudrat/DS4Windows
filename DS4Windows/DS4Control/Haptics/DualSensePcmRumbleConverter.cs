@@ -246,7 +246,8 @@ namespace DS4Windows.Haptics
         {
             int sampleCount = Math.Max(1, blockSamples);
             double frameRms = Math.Sqrt(framePower / Math.Max(1, frameSamples));
-            if (frameRms < NoiseGate * 0.7)
+            bool currentFrameSilent = frameRms < NoiseGate * 0.7;
+            if (currentFrameSilent)
             {
                 silentFrames++;
             }
@@ -287,7 +288,7 @@ namespace DS4Windows.Haptics
             double bandPower = Math.Max(lowPowerEnvelope + highPowerEnvelope, 1e-12);
             double totalAmplitude = Math.Sqrt(Math.Max(0.0, totalPowerEnvelope));
             double rawLowShare = Math.Max(0.0, lowPowerEnvelope) / bandPower;
-            double lowShare = FrequencyOwnershipShare(rawLowShare);
+            double lowShare = FrequencyOwnershipShare(rawLowShare, currentFrameSilent);
             double lowTotal = totalAmplitude * lowShare;
             double highTotal = totalAmplitude * (1.0 - lowShare);
 
@@ -396,7 +397,7 @@ namespace DS4Windows.Haptics
             return new PcmRumbleOutput(MapMotor(heavy, 0), MapMotor(light, 1));
         }
 
-        private double FrequencyOwnershipShare(double rawLowShare)
+        private double FrequencyOwnershipShare(double rawLowShare, bool currentFrameSilent)
         {
             double ClampToOwner(double share)
             {
@@ -417,6 +418,17 @@ namespace DS4Windows.Haptics
                     return Math.Min(share, 0.5 - OwnerClampMargin);
                 }
                 return share;
+            }
+
+            // A silent input frame contains no new frequency evidence, even
+            // when the release envelope is still decaying from an earlier loud
+            // frame. Keep the established owner for the release tail, but do
+            // not award or retain pending confirmation votes from silence.
+            if (currentFrameSilent)
+            {
+                frequencyOwnerCandidate = 0;
+                frequencyOwnerCount = 0;
+                return ClampToOwner(rawLowShare);
             }
 
             // Very quiet input may still be audible, even though it is not
