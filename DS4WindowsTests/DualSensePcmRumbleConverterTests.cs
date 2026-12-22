@@ -272,6 +272,11 @@ public class DualSensePcmRumbleConverterTests
 
         Assert.IsTrue(output.LightFast > output.HeavySlow,
             $"A quiet high-band effect should not be forced onto the heavy motor: heavy={output.HeavySlow}, light={output.LightFast}.");
+
+        byte[] silence = new byte[DualSensePcmRumbleConverter.InterleavedFrameLength];
+        output = converter.ProcessInterleavedFrame(silence);
+        Assert.AreEqual((byte)0, output.HeavySlow,
+            $"The quiet effect's release frame must not start the idle heavy motor: heavy={output.HeavySlow}, light={output.LightFast}.");
     }
 
     [TestMethod]
