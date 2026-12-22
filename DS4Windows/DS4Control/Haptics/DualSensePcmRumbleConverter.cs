@@ -422,22 +422,26 @@ namespace DS4Windows.Haptics
 
             // A silent input frame contains no new frequency evidence, even
             // when the release envelope is still decaying from an earlier loud
-            // frame. Keep the established owner for the release tail, but do
-            // not award or retain pending confirmation votes from silence.
+            // frame. Do not award or retain pending confirmation votes from
+            // silence; an established owner may still shape a strong release tail.
             if (currentFrameSilent)
             {
                 frequencyOwnerCandidate = 0;
                 frequencyOwnerCount = 0;
-                return ClampToOwner(rawLowShare);
             }
 
             // Very quiet input may still be audible, even though it is not
             // reliable enough to create or migrate the stored owner. Leave the
-            // ownership state unchanged, but do not force that input onto the
-            // previous owner's motor.
+            // ownership state unchanged, but do not force that input or its
+            // release tail onto the previous owner's motor.
             if (Math.Sqrt(Math.Max(0.0, totalPowerEnvelope)) < OwnerMinimumAmplitude)
             {
                 return rawLowShare;
+            }
+
+            if (currentFrameSilent)
+            {
+                return ClampToOwner(rawLowShare);
             }
 
             double highShare = 1.0 - rawLowShare;
