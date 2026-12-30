@@ -48,6 +48,12 @@ namespace DS4Windows.Haptics
         private const int OwnerEnterConfirmFrames = 2;
         private const int OwnerSwitchConfirmFrames = 4;
         private const int OwnerSilenceResetFrames = 12;
+        private const double DirectionalReallocationStrength = 1.0;
+        private const double DirectionalThreshold = 0.25;
+        private const double DirectionalMinimumAmplitude = 0.02;
+        private const double DirectionalSmoothingMs = 15.0;
+        private const int DirectionalConfirmFrames = 2;
+        private const int DirectionalNeutralLeaseFrames = 9;
 
         private readonly BiquadFilter[,] lowPass = new BiquadFilter[2, 2];
         private readonly BiquadFilter[,] highPass = new BiquadFilter[2, 2];
@@ -61,6 +67,7 @@ namespace DS4Windows.Haptics
         private readonly double release;
         private readonly double slowAttack;
         private readonly double fastAttack;
+        private readonly double directionalAttack;
 
         private double accumulatedLowLeft;
         private double accumulatedLowRight;
@@ -93,6 +100,13 @@ namespace DS4Windows.Haptics
         private int frequencyOwner;
         private int frequencyOwnerCount;
         private int frequencyOwnerCandidate;
+        private double fastDirectionalLeftPower;
+        private double fastDirectionalRightPower;
+        // +1 left, -1 right, 0 neutral.
+        private int directionSide;
+        private int directionCandidate;
+        private int directionCount;
+        private int directionNeutralFrames;
         private bool motorModelUpdatePending;
 
         public DualSensePcmRumbleConverter()
@@ -109,6 +123,7 @@ namespace DS4Windows.Haptics
             release = 1.0 - Math.Exp(-FrameMs / 12.0);
             slowAttack = 1.0 - Math.Exp(-FrameMs / 55.0);
             fastAttack = 1.0 - Math.Exp(-FrameMs / 4.0);
+            directionalAttack = 1.0 - Math.Exp(-FrameMs / DirectionalSmoothingMs);
         }
 
         public PcmRumbleOutput ProcessInterleavedFrame(ReadOnlySpan<byte> frame,
@@ -185,6 +200,10 @@ namespace DS4Windows.Haptics
             frequencyOwner = 0;
             frequencyOwnerCount = 0;
             frequencyOwnerCandidate = 0;
+            directionSide = 0;
+            directionCandidate = 0;
+            directionCount = 0;
+            directionNeutralFrames = 0;
         }
 
         private void ClearEnergyState()
@@ -210,10 +229,16 @@ namespace DS4Windows.Haptics
             pulseLowLevel = 0.0;
             pulseHighLevel = 0.0;
             transientCooldown = 0;
+            fastDirectionalLeftPower = 0.0;
+            fastDirectionalRightPower = 0.0;
             Array.Clear(startupFramesRemaining);
             // Frequency ownership intentionally survives this hard reset; it has
             // a separate, longer silence lease so very short gaps do not look
-            // like frequency reversals. Reset() still clears it fully.
+            // like frequency reversals. Reset() still clears it fully. The
+            // direction-detection state is likewise kept: it has its own neutral
+            // lease, and clearing it here would re-open reallocation when a
+            // decaying pulse dips below the noise gate in the middle of one
+            // continuous lateralized event.
         }
 
         private void ProcessSample(double left, double right)
@@ -374,6 +399,81 @@ namespace DS4Windows.Haptics
                 {
                     pulseActive = false;
                 }
+            }
+
+            // Sustained output is frequency-pure, and attack-time stereo mixing
+            // only engages on energetic onsets. Continuous lateralized content
+            // (stereo sweeps, panned skill effects) rarely re-triggers onsets,
+            // so it would render with no directional expression at all. While a
+            // lateralized side is confirmed, redistribute the existing output
+            // energy toward the side-matched motor instead: total output energy
+            // is conserved, centered content is never touched, and loud
+            // continuous textures need no headroom they do not have.
+            fastDirectionalLeftPower += directionalAttack * (totalNowLeft - fastDirectionalLeftPower);
+            fastDirectionalRightPower += directionalAttack * (totalNowRight - fastDirectionalRightPower);
+            double directionalLeft = Math.Sqrt(Math.Max(0.0, fastDirectionalLeftPower));
+            double directionalRight = Math.Sqrt(Math.Max(0.0, fastDirectionalRightPower));
+            double directionalTotal = directionalLeft + directionalRight + 1e-12;
+            double signedAsymmetry = (directionalLeft - directionalRight) / directionalTotal;
+
+            int observedSide = 0;
+            if (signedAsymmetry > DirectionalThreshold)
+            {
+                observedSide = 1;
+            }
+            else if (signedAsymmetry < -DirectionalThreshold)
+            {
+                observedSide = -1;
+            }
+            // Near-silent frames carry no reliable direction evidence: the
+            // leading edge of an event can be one or two quantization steps in
+            // a single channel and would otherwise read as fully lateralized.
+            if (currentFrameSilent ||
+                directionalLeft + directionalRight < DirectionalMinimumAmplitude)
+            {
+                observedSide = 0;
+            }
+
+            if (observedSide != 0 && observedSide == directionCandidate)
+            {
+                directionCount++;
+            }
+            else if (observedSide != 0)
+            {
+                directionCandidate = observedSide;
+                directionCount = 1;
+            }
+            else
+            {
+                directionCandidate = 0;
+                directionCount = 0;
+            }
+
+            if (directionCandidate != 0 && directionCount >= DirectionalConfirmFrames)
+            {
+                directionSide = directionCandidate;
+            }
+            if (observedSide != 0)
+            {
+                directionNeutralFrames = 0;
+            }
+            else
+            {
+                directionNeutralFrames++;
+                if (directionNeutralFrames >= DirectionalNeutralLeaseFrames)
+                {
+                    directionSide = 0;
+                }
+            }
+
+            if (directionSide != 0 && DirectionalReallocationStrength > 0.0)
+            {
+                double weight = Math.Min(1.0, Math.Max(0.0, DirectionalReallocationStrength));
+                double energy = heavy + light;
+                double targetHeavy = energy * directionalLeft / directionalTotal;
+                double targetLight = energy * directionalRight / directionalTotal;
+                heavy += (targetHeavy - heavy) * weight;
+                light += (targetLight - light) * weight;
             }
 
             if (silentFrames > OwnerSilenceResetFrames)

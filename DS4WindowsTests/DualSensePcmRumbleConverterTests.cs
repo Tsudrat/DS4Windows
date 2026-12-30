@@ -205,41 +205,79 @@ public class DualSensePcmRumbleConverterTests
     }
 
     [TestMethod]
-    public void StereoAttackBiasesTheMatchingGripWithoutCapturingTheBody()
+    public void StereoAttackBiasesTheMatchingGripAndTheBodyFollows()
     {
         var highLeft = new DualSensePcmRumbleConverter();
         PcmRumbleOutput[] highSequence = RunToneSequence(highLeft, 240.0, 18,
             leftScale: 1.0, rightScale: 0.0);
         Assert.IsTrue(highSequence[0].HeavySlow > 0,
             "A left-sided high-frequency attack should include the left heavy grip at onset.");
-        Assert.IsTrue(highSequence[^1].LightFast > highSequence[^1].HeavySlow,
-            "The sustained high-frequency body should return to the light motor.");
+        Assert.IsTrue(highSequence[^1].HeavySlow > highSequence[^1].LightFast,
+            "A fully left-lateralized sustained body should reallocate toward the left heavy grip.");
 
         var lowRight = new DualSensePcmRumbleConverter();
         PcmRumbleOutput[] lowSequence = RunToneSequence(lowRight, 60.0, 18,
             leftScale: 0.0, rightScale: 1.0);
         Assert.IsTrue(lowSequence[0].LightFast > 0,
             "A right-sided low-frequency attack should include the right light grip at onset.");
-        Assert.IsTrue(lowSequence[^1].HeavySlow > lowSequence[^1].LightFast,
-            "The sustained low-frequency body should return to the heavy motor.");
+        Assert.IsTrue(lowSequence[^1].LightFast > lowSequence[^1].HeavySlow,
+            "A fully right-lateralized sustained body should reallocate toward the right light grip.");
     }
 
     [TestMethod]
-    public void HighFrequencyCompensationDoesNotEraseLateralizedBodies()
+    public void CenteredSustainedContentStaysFrequencyPure()
     {
-        var centered = new DualSensePcmRumbleConverter();
-        PcmRumbleOutput centeredOutput = RunTone(centered, 240.0, 18,
+        var high = new DualSensePcmRumbleConverter();
+        PcmRumbleOutput highOutput = RunTone(high, 240.0, 18,
+            leftScale: 1.0, rightScale: 1.0);
+        Assert.AreEqual((byte)0, highOutput.HeavySlow,
+            "A centered high-frequency body must not be pulled onto the heavy motor.");
+        Assert.IsTrue(highOutput.LightFast > 0);
+
+        var low = new DualSensePcmRumbleConverter();
+        PcmRumbleOutput lowOutput = RunTone(low, 60.0, 18,
+            leftScale: 1.0, rightScale: 1.0);
+        Assert.AreEqual((byte)227, lowOutput.HeavySlow,
+            "A centered low-frequency body should be byte-identical to frequency-pure routing.");
+        Assert.AreEqual((byte)0, lowOutput.LightFast);
+    }
+
+    [TestMethod]
+    public void DirectionalReallocationReleasesAfterSustainedCenteredContent()
+    {
+        var converter = new DualSensePcmRumbleConverter();
+        RunTone(converter, 240.0, 18, leftScale: 1.0, rightScale: 0.0);
+
+        PcmRumbleOutput centered = RunTone(converter, 240.0, 24,
             leftScale: 1.0, rightScale: 1.0);
 
-        var lateral = new DualSensePcmRumbleConverter();
-        PcmRumbleOutput lateralOutput = RunTone(lateral, 240.0, 18,
-            leftScale: 1.0, rightScale: 0.0);
+        Assert.AreEqual((byte)0, centered.HeavySlow,
+            "Once lateralized content ends, centered high-frequency input should return to the light motor.");
+        Assert.IsTrue(centered.LightFast > 0);
+    }
 
-        Assert.IsTrue(centeredOutput.LightFast > lateralOutput.LightFast,
-            $"Centered high-frequency output={centeredOutput.LightFast}, lateral output={lateralOutput.LightFast}.");
-        Assert.IsTrue(lateralOutput.LightFast > 0,
-            "A lateralized high-frequency body should still be audible.");
-        Assert.AreEqual((byte)177, lateralOutput.LightFast);
+    [TestMethod]
+    public void WeakQuantizationEdgeDoesNotOpenDirectionalReallocation()
+    {
+        var converter = new DualSensePcmRumbleConverter();
+        // A one- or two-LSB single-channel leading edge is quantization noise,
+        // not directional evidence, even though it reads as fully lateralized.
+        for (int frameIndex = 0; frameIndex < 4; frameIndex++)
+        {
+            byte[] edge = new byte[DualSensePcmRumbleConverter.InterleavedFrameLength];
+            for (int sample = 0; sample < DualSensePcmRumbleConverter.SamplesPerChannelPerFrame; sample++)
+            {
+                edge[sample * 2 + 1] = unchecked((byte)(sbyte)(sample % 2 == 0 ? 1 : -1));
+            }
+            converter.ProcessInterleavedFrame(edge);
+        }
+
+        PcmRumbleOutput output = RunTone(converter, 240.0, 18,
+            amplitude: 80.0, leftScale: 1.0, rightScale: 1.0);
+
+        Assert.AreEqual((byte)0, output.HeavySlow,
+            "Quantization-edge noise must not pull later centered content onto the heavy motor.");
+        Assert.IsTrue(output.LightFast > 0);
     }
 
     [TestMethod]
