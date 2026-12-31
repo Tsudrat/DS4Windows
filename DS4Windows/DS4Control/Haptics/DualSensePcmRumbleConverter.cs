@@ -196,8 +196,10 @@ namespace DS4Windows.Haptics
             ClearEnergyState();
             Array.Clear(previousCommand);
             Array.Clear(motorModelSpeed);
-            offFrames[0] = 2;
-            offFrames[1] = 2;
+            // Unlike construction, a reset happens mid-stream on lease expiry:
+            // the physical motor may still be coasting or driven by
+            // compatibility rumble, so the startup kick must not be armed here.
+            Array.Clear(offFrames);
             Array.Clear(startupFramesRemaining);
             Array.Clear(pendingMotorModelCommand);
             motorModelUpdatePending = false;
