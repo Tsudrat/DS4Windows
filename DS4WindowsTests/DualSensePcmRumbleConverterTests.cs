@@ -257,6 +257,41 @@ public class DualSensePcmRumbleConverterTests
     }
 
     [TestMethod]
+    public void CenteredAttackAfterLateralizedSilenceDoesNotInheritStaleDirection()
+    {
+        var converter = new DualSensePcmRumbleConverter();
+        RunTone(converter, 240.0, 18, leftScale: 1.0, rightScale: 0.0);
+        for (int frameIndex = 0; frameIndex < 2; frameIndex++)
+        {
+            converter.ProcessInterleavedFrame(
+                new byte[DualSensePcmRumbleConverter.InterleavedFrameLength]);
+        }
+
+        PcmRumbleOutput[] attack = RunToneSequence(converter, 750.0, 4, amplitude: 80.0);
+
+        for (int frameIndex = 0; frameIndex < attack.Length; frameIndex++)
+        {
+            Assert.AreEqual((byte)0, attack[frameIndex].HeavySlow,
+                $"Frame {frameIndex}: a centered high-frequency attack after silence must not " +
+                "inherit the expired lateralized grip; the lease bridges dips in ongoing " +
+                "lateralized content, not new centered events.");
+        }
+    }
+
+    [TestMethod]
+    public void PanningTowardTheLightGripDoesNotWeakenIt()
+    {
+        var converter = new DualSensePcmRumbleConverter();
+        PcmRumbleOutput output = RunTone(converter, 240.0, 30,
+            leftScale: 0.5, rightScale: 1.0);
+
+        Assert.AreEqual((byte)0, output.HeavySlow,
+            "High-frequency content panned toward the light grip already favors that grip " +
+            "under frequency routing; reallocation must not transfer energy away from it.");
+        Assert.IsTrue(output.LightFast > 0);
+    }
+
+    [TestMethod]
     public void WeakQuantizationEdgeDoesNotOpenDirectionalReallocation()
     {
         var converter = new DualSensePcmRumbleConverter();
