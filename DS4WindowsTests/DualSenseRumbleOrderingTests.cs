@@ -269,6 +269,19 @@ public class DualSenseRumbleOrderingTests
 
     private static void WithRecordingDs4(Action<ViiperOutDevice, RecordingDs4> action)
     {
+        WithHub(device =>
+        {
+            var output = new ViiperOutDevice(OutContType.None, ViiperVirtualDeviceType.DualSense);
+            output.BindPhysicalController(0);
+            action(output, device);
+        });
+    }
+
+    // Hub scaffolding without an output device, for tests that construct
+    // their own output type. Ported from upstream alongside the timed-rumble
+    // response tests.
+    private static void WithHub(Action<RecordingDs4> action)
+    {
         ControlService previousHub = Program.rootHub;
         bool previousInverse = Global.InverseRumbleMotors[0];
         bool previousOutputEnabled = Global.EnableOutputDataToDS4[0];
@@ -286,9 +299,7 @@ public class DualSenseRumbleOrderingTests
             Global.EnableOutputDataToDS4[0] = true;
             Global.RumbleBoost[0] = 100;
 
-            var output = new ViiperOutDevice(OutContType.None, ViiperVirtualDeviceType.DualSense);
-            output.BindPhysicalController(0);
-            action(output, device);
+            action(device);
         }
         finally
         {
@@ -297,6 +308,31 @@ public class DualSenseRumbleOrderingTests
             Global.EnableOutputDataToDS4[0] = previousOutputEnabled;
             Global.RumbleBoost[0] = previousRumbleBoost;
         }
+    }
+
+    private static void WithOutput(ViiperVirtualDeviceType type, Action<ViiperOutDevice, RecordingDs4> test)
+    {
+        WithHub(device =>
+        {
+            var previous = Global.RumbleResponse[0];
+            byte boost = Global.RumbleBoost[0];
+            var output = new ViiperOutDevice(OutContType.None, type);
+            SetField(typeof(ViiperOutDevice), output, "lastInputDeviceIndex", 0);
+            SetField(typeof(ViiperOutDevice), output, "connected", true);
+            try
+            {
+                Global.RumbleBoost[0] = 100;
+                // Only observe writes from these reports, never a scheduled release tick.
+                lock (typeof(ViiperOutDevice).GetField("responseGate", PrivateInstance)!.GetValue(output)!)
+                    test(output, device);
+            }
+            finally
+            {
+                output.RemoveFeedbacks();
+                Global.RumbleResponse[0] = previous;
+                Global.RumbleBoost[0] = boost;
+            }
+        });
     }
 
     private sealed class RecordingDs4()
@@ -322,6 +358,175 @@ public class DualSenseRumbleOrderingTests
                 LastNonzeroRumbleTimestamp = Stopwatch.GetTimestamp();
             }
         }
+    }
+
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void GameResponseShapesThenScalesOnceAndCancelsPendingRelease(bool inverse)
+    {
+        WithHub(device =>
+        {
+            var previous = Global.RumbleResponse[0];
+            var boost = Global.RumbleBoost[0];
+            var output = new ViiperOutDevice(OutContType.None, ViiperVirtualDeviceType.DualShock4);
+            SetField(typeof(ViiperOutDevice), output, "lastInputDeviceIndex", 0);
+            SetField(typeof(ViiperOutDevice), output, "connected", true);
+            try
+            {
+                Global.RumbleResponse[0] = new RumbleResponseSettings(100, 250, 250);
+                Global.RumbleBoost[0] = 150;
+                Global.InverseRumbleMotors[0] = inverse;
+                ApplyFeedback(output, [0, 16, 0, 0, 0, 0, 0]);
+                Assert.AreEqual((byte)(inverse ? 96 : 0), device.LastRightLightFast);
+                Assert.AreEqual((byte)(inverse ? 0 : 96), device.LastLeftHeavySlow);
+                ApplyFeedback(output, new byte[7]);
+                Assert.AreEqual(96, device.LastLeftHeavySlow + device.LastRightLightFast);
+                output.RemoveFeedback(1);
+                Assert.AreEqual(96, device.LastLeftHeavySlow + device.LastRightLightFast);
+                output.RemoveFeedback(0);
+                Assert.AreEqual(0, device.LastLeftHeavySlow + device.LastRightLightFast);
+            }
+            finally
+            {
+                output.RemoveFeedbacks();
+                Global.RumbleResponse[0] = previous;
+                Global.RumbleBoost[0] = boost;
+            }
+        });
+    }
+
+    [TestMethod]
+    [DataRow("normal")]
+    [DataRow("profile")]
+    [DataRow("disabled")]
+    [DataRow("stream")]
+    public void GameResponseCannotOutliveItsOwner(string change)
+    {
+        WithHub(device =>
+        {
+            var previous = Global.RumbleResponse[0];
+            var boost = Global.RumbleBoost[0];
+            var output = new ViiperOutDevice(OutContType.None, ViiperVirtualDeviceType.DualShock4);
+            SetField(typeof(ViiperOutDevice), output, "lastInputDeviceIndex", 0);
+            SetField(typeof(ViiperOutDevice), output, "connected", true);
+            try
+            {
+                int minimum = change == "normal" ? 30 : 250;
+                Global.RumbleResponse[0] = new RumbleResponseSettings(0, minimum, minimum);
+                Global.RumbleBoost[0] = 100;
+                ApplyFeedback(output, [80, 40, 0, 0, 0, 0, 0]);
+                ApplyFeedback(output, new byte[7]);
+                Assert.IsTrue(device.LastRightLightFast > 0);
+                if (change == "profile") Global.RumbleResponse[0] = RumbleResponseSettings.Off;
+                if (change == "disabled") Global.EnableOutputDataToDS4[0] = false;
+                if (change == "stream") SetField(typeof(ViiperOutDevice), output, "streamGeneration", 42L);
+                Assert.IsTrue(SpinWait.SpinUntil(() => device.LastLeftHeavySlow + device.LastRightLightFast == 0,
+                    change == "normal" ? 1500 : 400));
+            }
+            finally
+            {
+                output.RemoveFeedbacks();
+                Global.RumbleResponse[0] = previous;
+                Global.RumbleBoost[0] = boost;
+            }
+        });
+    }
+
+    [TestMethod]
+    [DataRow(ViiperVirtualDeviceType.Xbox360)]
+    [DataRow(ViiperVirtualDeviceType.DualShock3)]
+    [DataRow(ViiperVirtualDeviceType.DualShock4)]
+    [DataRow(ViiperVirtualDeviceType.DualSense)]
+    [DataRow(ViiperVirtualDeviceType.DualSenseEdge)]
+    [DataRow(ViiperVirtualDeviceType.GameCube)]
+    public void DefaultMotorFeedbackSurvivesPreviewAndRestoringDefaults(ViiperVirtualDeviceType type)
+    {
+        WithOutput(type, (output, device) =>
+        {
+            byte[] hit = type switch
+            {
+                ViiperVirtualDeviceType.Xbox360 or ViiperVirtualDeviceType.DualShock3 => [16, 8],
+                ViiperVirtualDeviceType.DualShock4 => [8, 16, 0, 0, 0, 0, 0],
+                ViiperVirtualDeviceType.GameCube => new byte[34],
+                _ => [8, 16, 0, 0, 0, 0]
+            };
+            if (type == ViiperVirtualDeviceType.GameCube)
+            {
+                hit[0] = 16;
+                hit[32] = 4;
+            }
+            var stop = (byte[])hit.Clone();
+            stop[0] = stop[1] = 0;
+            device.SetRumblePreview(false, 0, true, 48);
+            device.ClearRumblePreview();
+            foreach (var settings in new[] { RumbleResponseSettings.Off,
+                new RumbleResponseSettings(40, 250, 40), new RumbleResponseSettings(0, 0, 0) })
+            {
+                Global.RumbleResponse[0] = settings;
+                int before = device.RumbleCalls;
+                ApplyFeedback(output, hit);
+                Assert.AreEqual(before + 1, device.RumbleCalls, "An earlier release must not insert an extra stop");
+                Assert.AreEqual(settings.Shape(16), device.LastLeftHeavySlow);
+                Assert.AreEqual(type == ViiperVirtualDeviceType.GameCube ? (byte)0 : settings.Shape(8),
+                    device.LastRightLightFast);
+                ApplyFeedback(output, stop);
+                Assert.AreEqual(settings.Enabled, device.LastLeftHeavySlow != 0);
+            }
+        });
+    }
+
+    [TestMethod]
+    [DataRow("hold")]
+    [DataRow("fade")]
+    [DataRow("defaults")]
+    [DataRow("lift-only")]
+    [DataRow("stale")]
+    [DataRow("slot")]
+    [DataRow("stream")]
+    [DataRow("profile")]
+    [DataRow("rebind")]
+    [DataRow("disabled")]
+    [DataRow("cleared")]
+    public void FramedDs4RetainsOnlyFreshRequestedMotorEdges(string scenario)
+    {
+        WithOutput(ViiperVirtualDeviceType.DualShock4, (output, device) =>
+        {
+            var settings = scenario switch
+            {
+                "defaults" => new RumbleResponseSettings(0, 0, 0),
+                "fade" => new RumbleResponseSettings(0, 0, 250),
+                "lift-only" => new RumbleResponseSettings(40, 0, 0),
+                _ => new RumbleResponseSettings(0, 250, 0)
+            };
+            Global.RumbleResponse[0] = settings;
+            var buffer = new ViiperFeedbackDispatchBuffer(1, 16, 7);
+            Assert.IsNull(output.CapturePendingDs4Rumble([8], 7, 0).Device);
+            void Queue(byte[] value, long stream = 1, int slot = 0) =>
+                Assert.IsTrue(buffer.QueueControl(value, value.Length, stream, slot,
+                    output.CapturePendingDs4Rumble(value, value.Length, 0)));
+            Queue([0, 16, 0, 0, 0, 0, 0]);
+            Queue([8, 0, 0, 0, 0, 0, 0]);
+            if (scenario == "cleared") buffer.ClearPending();
+            if (scenario == "disabled") Global.EnableOutputDataToDS4[0] = false;
+            byte[] final = [0, 0, 12, 34, 56, 0, 0];
+            Queue(final, scenario == "stream" ? 2 : 1, scenario == "slot" ? 1 : 0);
+            var latest = new byte[7];
+            Assert.IsTrue(buffer.TryTakeControl(latest, out int length, out _, out _, out var pending));
+            CollectionAssert.AreEqual(final, latest);
+            Assert.IsFalse(buffer.TryTakeControl(latest, out _, out _, out _));
+            if (scenario == "profile") Global.RumbleResponse[0] = settings with { };
+            if (scenario == "rebind") SetField(typeof(ViiperOutDevice), output, "physicalControllerBindingRevision", 1L);
+            // Use a controlled receipt time instead of relying on test runner scheduling.
+            long at = Environment.TickCount64 - (scenario == "stale" ? 500 : 0);
+            pending = pending with { HeavyAt = at, LightAt = at };
+            output.ApplyFeedbackCore(latest, length, 0, true, null, 1, pending);
+            bool retain = scenario is "hold" or "fade";
+            Assert.AreEqual(retain, device.LastLeftHeavySlow != 0);
+            Assert.AreEqual(retain, device.LastRightLightFast != 0);
+            Assert.AreEqual(scenario == "disabled" ? 0 : 1, device.RumbleCalls);
+        });
     }
 
     private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;

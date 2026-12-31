@@ -15,6 +15,32 @@ public class AxisConfigAlignmentTests
     [TestMethod]
     [DataRow("DefaultTheme")]
     [DataRow("DarkTheme")]
+    public void ReadingsCheckboxSharesTheTabCentre(string theme)
+    {
+        HeadlessWpfDispatcher.Invoke(() =>
+        {
+            Grid root = ProfileAdvancedLayoutTests.Load(theme, "AxisConfig");
+            root.Resources["spaceMargin"] = new Thickness(0, 0, 0, 10);
+            var toggle = (CheckBox)root.FindName("axisReadingsToggle");
+            var row = (WrapPanel)toggle.Parent;
+            double Centre(FrameworkElement element) =>
+                element.TranslatePoint(new Point(0, element.ActualHeight / 2), row).Y;
+            foreach (double width in new[] { 1100d, 480d })
+            {
+                root.Measure(new Size(width, 800));
+                root.Arrange(new Rect(0, 0, width, 800));
+                root.UpdateLayout();
+                var last = (RadioButton)root.FindName("profileAxis4Nav");
+                Assert.IsGreaterThan(0d, toggle.ActualHeight);
+                Assert.AreEqual(Centre(last), Centre(toggle), 0.6, $"{theme} at {width}");
+                Save(row, $"axis-tabs-{theme}-{width}.png");
+            }
+        });
+    }
+
+    [TestMethod]
+    [DataRow("DefaultTheme")]
+    [DataRow("DarkTheme")]
     public void StickFieldsAlignAndUseEqualRowGapsWithTrailingCheckboxes(string theme)
     {
         HeadlessWpfDispatcher.Invoke(() =>
@@ -50,6 +76,16 @@ public class AxisConfigAlignmentTests
 
                 var shape = Card("Response curve and shaping");
                 Grid shapeGrid = ((StackPanel)shape.Child).Children.OfType<Grid>().Single();
+                string assistName = name == "profileAxis0Nav" ? "lsVerticalAssist" : "rsVerticalAssist";
+                var assist = Visuals(shape).OfType<IntegerUpDown>().Single(c => c.Name == assistName);
+                Assert.AreEqual(0, assist.Minimum);
+                Assert.AreEqual(50, assist.Maximum);
+                Assert.AreEqual(5, assist.Increment);
+                Assert.IsTrue(assist.ActualWidth > 0);
+                StringAssert.Contains(assist.ToolTip.ToString(), "20%");
+                foreach (var field in shapeGrid.Children.OfType<Panel>().SelectMany(p => p.Children.OfType<Control>())
+                             .Where(c => c is DoubleUpDown or IntegerUpDown or CheckBox))
+                    Assert.IsNotNull(field.ToolTip, $"{field.GetType().Name} needs help even when unavailable.");
                 var rows = shapeGrid.Children.OfType<FrameworkElement>().Where(c => Grid.GetColumn(c) == 1 && Grid.GetRow(c) >= 2)
                     .OrderBy(Grid.GetRow).ToArray();
                 top = rows.Select(c => c.TranslatePoint(new Point(), shapeGrid).Y).ToArray();
@@ -108,6 +144,8 @@ public class AxisConfigAlignmentTests
             if (theme is not "DefaultTheme" and not "DarkTheme")
                 readings.Resources.MergedDictionaries.Add(DS4WinWPF.DS4Forms.Themes.AppThemeCatalog.Create(
                     Enum.Parse<DS4Windows.AppThemeChoice>(theme), highContrast: false));
+            // Include the pressure card, normally shown only in the dock.
+            ((Border)readings.FindName("pressureCard")).Visibility = Visibility.Visible;
             readings.Measure(new Size(330, 1200));
             readings.Arrange(new Rect(0, 0, 330, 1200));
             readings.UpdateLayout();

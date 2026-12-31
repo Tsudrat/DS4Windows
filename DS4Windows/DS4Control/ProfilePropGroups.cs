@@ -85,6 +85,13 @@ namespace DS4Windows
         public bool maxOutputForce = DEFAULT_MAXOUTPUT_FORCE;
         public int fuzz = DEFAULT_FUZZ;
         public double verticalScale = DEFAULT_VERTICAL_SCALE;
+        public bool highPrecisionCustomCurve;
+        private int verticalAssist;
+        public int VerticalAssist
+        {
+            get => verticalAssist;
+            set => verticalAssist = Math.Clamp(value, 0, 50);
+        }
         public DeadZoneType deadzoneType = DEFAULT_DEADZONE_TYPE;
         public double outerBindDeadZone = DEFAULT_OUTER_BIND_DEAD;
         public bool outerBindInvert = DEFAULT_OUTER_BIND_INVERT;
@@ -101,6 +108,8 @@ namespace DS4Windows
 
             fuzz = DEFAULT_FUZZ;
             verticalScale = DEFAULT_VERTICAL_SCALE;
+            highPrecisionCustomCurve = false;
+            VerticalAssist = 0;
             deadzoneType = DEFAULT_DEADZONE_TYPE;
             outerBindDeadZone = DEFAULT_OUTER_BIND_DEAD;
             outerBindInvert = DEFAULT_OUTER_BIND_INVERT;
@@ -688,7 +697,35 @@ namespace DS4Windows
         public DS4Color m_FlashLed;
         public double rainbow;
         public double maxRainbowSat = DEFAULT_MAX_RAINBOW_SAT;
-        public int flashAt; // Battery % when flashing occurs. <0 means disabled
+        // Negative values mean disabled in older profiles. Keep the last
+        // threshold separately so toggling off and saving is reversible.
+        public int flashAt;
+        public int savedFlashThreshold;
+        public bool BatteryAlertEnabled
+        {
+            get => flashAt >= 0;
+            set
+            {
+                if (value == BatteryAlertEnabled) return;
+                if (value) flashAt = savedFlashThreshold;
+                else
+                {
+                    savedFlashThreshold = FlashThreshold;
+                    flashAt = -10;
+                }
+            }
+        }
+
+        public int FlashThreshold
+        {
+            get => Math.Clamp(BatteryAlertEnabled ? flashAt : savedFlashThreshold, 0, 100);
+            set
+            {
+                int percent = Math.Clamp(value, 0, 100);
+                if (BatteryAlertEnabled) flashAt = percent;
+                else savedFlashThreshold = percent;
+            }
+        }
         public byte flashType;
         public int chargingType;
     }

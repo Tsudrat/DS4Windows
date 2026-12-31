@@ -11,10 +11,10 @@ namespace DS4Windows.Bootstrapper
 {
     internal static class InfrastructureProbe
     {
-        private const string ExpectedMarker = "VIIPER-0.1.23+USBIP-0.9.8.1";
-        private const string ExpectedViiperVersion = "0.1.23";
+        private const string ExpectedMarker = "VIIPER-0.1.26+USBIP-0.9.8.1";
+        private const string ExpectedViiperVersion = "0.1.26";
         internal static string ViiperDisplayName => "VIIPER " + ExpectedViiperVersion;
-        private const string ExpectedViiperHash = "87C21AB80547AF41EE2E12A862DC9FA69AA829B1DDCE1BA4FF8FC186AAB2001D";
+        private const string ExpectedViiperHash = "181B2514CDCFDE4C7A3947FCDC13D7BC04023248F315C2E9E4A9D84DE7436E00";
         private const string ExpectedUsbipVersion = "0.9.8.1";
         private const string ExpectedUsbipHash = "817DA219FA153B4B37C3BC1AA8FCC63F33E046188C57CC3DD2C60A6EF0883C56";
         private const string ExpectedUsbipLibraryHash = "F123EF5D288B817A890CBE39A3C2D212B3D8B1765C691C8703CCB76C7337986C";

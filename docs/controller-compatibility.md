@@ -11,12 +11,12 @@ adaptive triggers to your physical controller.
 
 | Physical input | Connection and setup | Features to explore |
 | --- | --- | --- |
-| DualShock 3 | Requires a compatible driver such as DsHidMini | Button and stick mapping, rumble and motion. DsHidMini SXS mode supports [pressure-sensitive mappings](user-guide.md#dualshock-3-pressure-sensitive-mappings) and [motion passthrough to DualShock 3 output](profile-editor.md#dualshock-3-motion). DS4-compatible mode carries pressure for L2 and R2 only. |
+| DualShock 3 | Requires a compatible driver such as DsHidMini | Button and stick mapping, rumble and motion. DsHidMini SXS and DS4Windows-compatible (DS4W) modes support [estimated pitch and roll](profile-editor.md#dualshock-3-motion) with accelerometer data. Use SXS for [pressure-sensitive mappings](user-guide.md#dualshock-3-pressure-sensitive-mappings) beyond L2 and R2 and for raw motion passthrough to DualShock 3 output. |
 | DualShock 4 | USB or Bluetooth | Touchpad, gyro, lightbar, rumble and supported controller-audio routes |
 | DualSense / DualSense Edge | USB or Bluetooth | Touchpad, gyro, lighting, audio, advanced haptics and adaptive triggers |
 | Switch Pro | USB or Bluetooth | Mapping, motion and Nintendo feedback/settings |
 | Original Joy-Con | Bluetooth; standalone or a same-generation left/right pair | Holding styles, motion and Nintendo feedback; no Joy-Con 2 optical mouse sensor |
-| Switch 2 Pro | USB or DS4Windows Bluetooth discovery/association | Nintendo motion/feedback; headset support over USB |
+| Switch 2 Pro | USB (REV_0101 and REV_0201) or DS4Windows Bluetooth discovery/association | Nintendo motion/feedback; headset support over USB |
 | GameCube Controller for Switch 2 | USB or DS4Windows Bluetooth discovery/association | Analog L/R travel and independent clicks, C stick, button mapping and single-motor rumble. Gyroscope and accelerometer over Bluetooth and USB, with hardware validation pending. |
 | Joy-Con 2 | DS4Windows Bluetooth discovery/association; standalone or a same-generation pair | Optical mouse, motion, dual Joy-Con aiming and Nintendo feedback |
 | Supported Moonlight/Sunshine virtual input | Enable admission on the Sunshine host | Mapping of supported virtual HID identities; not arbitrary virtual devices |
@@ -26,9 +26,23 @@ Bluetooth adapter or game. Device Options are under **Settings → Controllers**
 See [Nintendo setup](nintendo-options.md) and [Moonlight/Sunshine](moonlight-support.md)
 for their distinct connection procedures.
 
+If Windows detects a wired Switch 2 Pro but DS4Windows does not, check **Device Manager → Properties → Details → Hardware Ids** for `VID_057E&PID_2069`. DS4Windows recognises `REV_0101` and `REV_0201` with the matching HID and WinUSB interfaces. The virtual Switch 2 Pro uses `REV_0200` and is excluded from physical input discovery. If the Log page reports another revision, please include it in your issue. You can omit serial numbers and device paths.
+
+## Third-party DualShock 4 controllers
+
+If buttons work but rumble or the lightbar does not, open **Device Options**,
+select the affected controller under **Detected Controllers** and try
+**Third-party DS4 compatibility** (previously **Copycat**). Test rumble and
+a steady lightbar colour. Turn the option back off if it makes no difference.
+
+This setting changes how DS4Windows sends effects to that controller over
+USB and Bluetooth. It skips lightbar flash commands and disables DS4Windows
+Bluetooth audio for that controller. Leave it off for genuine Sony controllers.
+The choice is saved per controller and applies across profiles.
+
 ## Controller polling
 
-**Profile Editor → Advanced → Controller polling** shows whether DS4Windows can
+**Profile Editor → Advanced → Connection → Controller polling** shows whether DS4Windows can
 request a different input reporting rate for the selected physical controller.
 Currently this is implemented for the DualShock 4 protocol. Saving the profile
 applies the selection on Bluetooth; it does not change USB polling. Offline
@@ -83,6 +97,9 @@ Open **Profile Editor → Advanced → Output** and choose **Emulated Controller
 
 Restart a game after changing output if it keeps using the old device. Configure
 HidHide and overlapping Steam Input mappings so the game sees the intended pad.
+
+For five to eight controllers, see [Local multiplayer](user-guide.md#local-multiplayer-with-up-to-eight-controllers)
+for per-group output choices, the four-controller XInput limit and motion ports.
 
 ## Hardware and connection limits
 

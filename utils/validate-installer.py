@@ -24,12 +24,12 @@ REQUIRED_PUBLISH_FILES = {
     "extras/XBOX-ONE-PERSONA-NOTICE.md",
     "DS4Windows.release",
     "extras/install-viiper-backend.ps1",
-    "extras/VIIPER-0.1.23-x64.exe",
-    "extras/VIIPER-0.1.23-x64.exe.sha256",
-    "extras/VIIPER-0.1.23-LICENSES.txt",
-    "extras/VIIPER-0.1.23-PROVENANCE.txt",
-    "extras/VIIPER-0.1.23-BUILD-NOTES.txt",
-    "extras/VIIPER-0.1.23-SOURCE.zip",
+    "extras/VIIPER-0.1.26-x64.exe",
+    "extras/VIIPER-0.1.26-x64.exe.sha256",
+    "extras/VIIPER-0.1.26-LICENSES.txt",
+    "extras/VIIPER-0.1.26-PROVENANCE.txt",
+    "extras/VIIPER-0.1.26-BUILD-NOTES.txt",
+    "extras/VIIPER-0.1.26-SOURCE.zip",
     "extras/LICENSE.txt",
     "extras/VIIPER-SYSTRAY-NOTICE.md",
     "extras/VIIPER-SYSTRAY-LICENSE.txt",
@@ -40,34 +40,34 @@ REQUIRED_PUBLISH_FILES = {
 }
 
 VIIPER_RELEASE = {
-    "Version": "v0.1.23",
+    "Version": "v0.1.26",
     "Source": "https://github.com/Pav-Osmolski/VIIPER",
-    "Source commit": "1116ea9e90fae7fd985c0bb4bf9d46236357cfb2",
+    "Source commit": "544e727e340da4aa892530df43ba1e9960d3eb41",
     "Toolchain": "Go 1.27.2 windows/amd64",
     "Build": "GOOS=windows GOARCH=amd64 CGO_ENABLED=0 BUILD_TYPE=Release",
-    "Embedded commit": "1116ea9e90fae7fd985c0bb4bf9d46236357cfb2",
-    "Embedded build date": "2026-12-07T19:56:10Z",
-    "Embedded VCS revision": "1116ea9e90fae7fd985c0bb4bf9d46236357cfb2",
-    "Embedded VCS time": "2026-12-07T19:44:43Z",
+    "Embedded commit": "544e727",
+    "Embedded build date": "2026-12-30T17:51:44Z",
+    "Embedded VCS revision": "544e727e340da4aa892530df43ba1e9960d3eb41",
+    "Embedded VCS time": "2026-12-30T17:43:49Z",
     "Embedded VCS modified": "false",
-    "PE file version": "0.1.23.0",
-    "PE product version": "0.1.23",
-    "Binary": "VIIPER-0.1.23-x64.exe",
-    "Binary SHA-256": "87C21AB80547AF41EE2E12A862DC9FA69AA829B1DDCE1BA4FF8FC186AAB2001D",
+    "PE file version": "0.1.26.0",
+    "PE product version": "0.1.26",
+    "Binary": "VIIPER-0.1.26-x64.exe",
+    "Binary SHA-256": "181B2514CDCFDE4C7A3947FCDC13D7BC04023248F315C2E9E4A9D84DE7436E00",
     "Authenticode status at packaging": "NotSigned",
-    "License notice": "VIIPER-0.1.23-LICENSES.txt",
-    "License notice SHA-256": "BAFAEA0F39838127AFEB1F8B7F7A794419D154441AC347999865D69B9BA70B89"
+    "License notice": "VIIPER-0.1.26-LICENSES.txt",
+    "License notice SHA-256": "BB6DA0474C793A42DDD09C3E436CA0DE65E85B6C58FCF9B9BFDDF050CEA49CAA"
 }
 # Preserve the strict machine-readable provenance tuple and independently bind
 # the complete, unabridged build notes and license documents to this artifact.
 VIIPER_NOTICE_HASHES = {
-    "VIIPER-0.1.23-BUILD-NOTES.txt": "51962049E0C2B597EBF50529317DF4DE9FB7F7DEC23863AD37529297D5B5B2EB",
+    "VIIPER-0.1.26-BUILD-NOTES.txt": "A73F44A32CB62AEF863CE6014E45FAEAEFB167480ABF7CB2DB487DC5E76D0AAF",
     "LICENSE.txt": "F24EE094842DC3347A7A06B71373573CE18F6DCB935C81E95623723EE22E6CA6",
     "VIIPER-SYSTRAY-NOTICE.md": "6126849BBF404E8172729DAF992DDF7BE43C84F30721883F51C0FA52CC4CD192",
     "VIIPER-SYSTRAY-LICENSE.txt": "05C55BD8834035C143C17AA218BFF08E22B7A66C5603CBA8F070DCAAFC974B8F",
     "VIIPER-WDL-NOTICE.txt": "2485006947F464C2A69E9F863D50529261FB684A7AC5E6BAE0D03BFE65F9E025"
 }
-VIIPER_INFRASTRUCTURE_MARKER = "VIIPER-0.1.23+USBIP-0.9.8.1"
+VIIPER_INFRASTRUCTURE_MARKER = "VIIPER-0.1.26+USBIP-0.9.8.1"
 
 
 def parse_unique_provenance(source: str) -> dict[str, str]:
@@ -99,11 +99,22 @@ def validate_named_xaml_resources(source_root: Path) -> None:
 
     WPF can defer some StaticResource failures until a view is constructed,
     which previously allowed a clean install to succeed and then crash on the
-    first MainWindow load. The application uses named resources globally, so
-    every named reference must have a source declaration somewhere in the
-    compiled XAML tree. Type-key expressions are resolved by WPF and are not
-    named-resource references.
+    first MainWindow load. Static references require XAML declarations. The
+    Log also uses dynamic keys assigned to its ListView by LogPalette.
+    Type-key expressions are resolved by WPF.
     """
+    forms = source_root / "DS4Windows" / "DS4Forms"
+    palette = forms / "Themes" / "LogPalette.cs"
+    log_views = {forms / "MainWindow.xaml", forms / "Themes" / "BridgeShellStyles.xaml"}
+    log_keys: set[str] = set()
+    if palette.is_file():
+        code = palette.read_text(encoding="utf-8-sig")
+        log_keys.update(re.findall(r'^\s*list\.Resources\["(Log\w+)"\]\s*=', code, re.M))
+        # The five severity and timestamp brushes are assigned in a loop.
+        text_keys = re.search(r'^\s*private static readonly string\[\] TextKeys\s*=\s*\{([^}]+)\}', code, re.M)
+        if text_keys and re.search(r'^\s*list\.Resources\[TextKeys\[i\]\]\s*=', code, re.M):
+            log_keys.update(re.findall(r'"(Log\w+)"', text_keys[1]))
+
     declared: set[str] = set()
     referenced: dict[str, set[str]] = {}
     xaml_files = sorted((source_root / "DS4Windows").rglob("*.xaml"))
@@ -115,6 +126,8 @@ def validate_named_xaml_resources(source_root: Path) -> None:
                 rf"\{{{resource_kind}\s+([^}}\s,]+)", source
             ):
                 if key.startswith("{"):
+                    continue
+                if resource_kind == "DynamicResource" and path in log_views and key in log_keys:
                     continue
                 referenced.setdefault(key, set()).add(
                     path.relative_to(source_root).as_posix()
@@ -705,7 +718,7 @@ def main() -> int:
         "Commit-InfrastructureReadiness",
         "Test-RecognizedProductExecutable",
         '$script:InstallerLogRoot = Assert-SafeManagedDirectory',
-        '"VIIPER-0.1.23-x64.exe"',
+        '"VIIPER-0.1.26-x64.exe"',
         '[Version]"0.9.8.1"',
         '"USBip-0.9.8.1-x64.exe"',
         'Start-AndVerifyViiper',
@@ -819,10 +832,10 @@ def main() -> int:
         r'ExpectedViiperHash\s*=\s*"([0-9A-F]{64})"', probe
     )
     actual_viiper_hash = sha256(
-        args.publish_root / "extras" / "VIIPER-0.1.23-x64.exe"
+        args.publish_root / "extras" / "VIIPER-0.1.26-x64.exe"
     )
     sidecar_hash = (
-        args.publish_root / "extras" / "VIIPER-0.1.23-x64.exe.sha256"
+        args.publish_root / "extras" / "VIIPER-0.1.26-x64.exe.sha256"
     ).read_text(encoding="utf-8").split()[0].upper()
     if sidecar_hash != actual_viiper_hash:
         raise SystemExit("Packaged VIIPER hash sidecar is stale.")
@@ -830,10 +843,10 @@ def main() -> int:
         raise SystemExit("Bootstrapper VIIPER identity does not match its packaged binary.")
 
     viiper_provenance = (
-        args.publish_root / "extras" / "VIIPER-0.1.23-PROVENANCE.txt"
+        args.publish_root / "extras" / "VIIPER-0.1.26-PROVENANCE.txt"
     ).read_text(encoding="utf-8")
     viiper_license_hash = sha256(
-        args.publish_root / "extras" / "VIIPER-0.1.23-LICENSES.txt"
+        args.publish_root / "extras" / "VIIPER-0.1.26-LICENSES.txt"
     )
     provenance_fields = parse_unique_provenance(viiper_provenance)
     if provenance_fields != VIIPER_RELEASE:
@@ -853,8 +866,8 @@ def main() -> int:
         if sha256(args.publish_root / "extras" / name) != expected_notice_hash:
             raise SystemExit("Packaged VIIPER notice does not match its pinned hash: " + name)
 
-    broker_source = args.publish_root / "extras" / "VIIPER-0.1.23-SOURCE.zip"
-    if sha256(broker_source) != "D0F21218C6C25BBF27D0B7F00DEA5693D556EDB031F15AC55D50F0FB7BF9B1C0":
+    broker_source = args.publish_root / "extras" / "VIIPER-0.1.26-SOURCE.zip"
+    if sha256(broker_source) != "577D94B037D14CE16923488CA663998AC0D8ADB6ADDDEE82E13CBD22B96AED99":
         raise SystemExit("Bundled VIIPER corresponding source hash mismatch.")
     with zipfile.ZipFile(broker_source) as source_zip:
         if source_zip.comment.decode("ascii") != VIIPER_RELEASE["Source commit"]:
@@ -883,6 +896,7 @@ def main() -> int:
     ).read_text(encoding="utf-8")
     for field, expected in (
         ("SupportedViiperReleaseTag", VIIPER_RELEASE["Version"]),
+        ("SupportedViiperSourceCommit", VIIPER_RELEASE["Source commit"]),
         ("BundledViiperName", VIIPER_RELEASE["Binary"]),
     ):
         matches = re.findall(r'\b' + field + r'\s*=\s*"([^"]+)"', setup_manager)

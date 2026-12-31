@@ -65,7 +65,9 @@ For dependency or SDK changes, follow [dependency maintenance](dependency-mainte
    the original tested bytes,
    matching source archives, release-information ZIP, checksums and
    `RELEASE-BUILD.json` into the draft. Branch and PR artifacts are never eligible.
-4. Test those downloads. Existing release assets are never overwritten.
+4. Test those downloads. Complete the [security and verification checklist](#security-and-verification)
+   before publishing. For promotions you can start the scan as soon as you
+   verify the main candidate, then compare it with the draft installer. Existing release assets are never overwritten.
 5. Before publishing DS4Windows, confirm its bundled VIIPER version has a
    public release in [Pav-Osmolski/VIIPER](https://github.com/Pav-Osmolski/VIIPER/releases).
    Verify the tag commit and the SHA-256 hashes of the Windows x64 executable
@@ -73,6 +75,10 @@ For dependency or SDK changes, follow [dependency maintenance](dependency-mainte
    a new VIIPER build, publish its tested VIIPER draft first and link that
    release from the DS4Windows release notes. Reuse the existing VIIPER release
    when the verified backend is already public.
+   Refer to the bundled backend as **VIIPER (DS4Windows fork)** in the release
+   notes and changelog. Give its version and link to the matching release in
+   Pav-Osmolski/VIIPER. Users should use the backend included in their
+   DS4Windows package.
 6. Publish the tested DS4Windows draft with **Latest** selected. The publication
    workflow verifies the successful draft run, source identity and every recorded
    asset hash without rebuilding, then explicitly selects that release as Latest.
@@ -89,6 +95,41 @@ To exercise attestations on a branch before enabling changes on main, dispatch
 The job verifies both preview files and rejects altered copies. The release
 workflow only accepts attestations tied to the selected main commit.
 
+### Security and verification
+
+Every release needs a completed VirusTotal scan of the official x64 installer.
+This is a maintainer check in addition to CI. Use the following steps for both
+promoted and rebuilt releases.
+
+1. Compute the SHA-256 of `DS4Windows_<version>.0_Setup_x64.exe` with
+   `Get-FileHash -Algorithm SHA256`. For promotions, use the installer from
+   the verified main candidate. For rebuilds, download the draft installer first.
+2. Look up the hash on [VirusTotal](https://www.virustotal.com/gui/home/search).
+   If there is no completed report for these bytes, submit only the official
+   installer via [File upload](https://www.virustotal.com/gui/home/upload).
+   Submissions may be shared. Keep private logs, credentials and local profiles
+   out of the upload. Wait for analysis to complete and review any detections
+   before proceeding. A hash-based URL alone does not establish that a scan ran.
+3. Check that the SHA-256 in the report matches the downloaded draft installer,
+   `SHA256SUMS.txt` and `RELEASE-BUILD.json`. If the binary changes, repeat the
+   scan check. Resolve any mismatch or unexplained detection before publication.
+4. Include **🛡️ Security & verification** before **Downloads** in the release
+   notes. Replace `VERSION` with the three-part tag and `HASH` with the
+   installer SHA-256 in lowercase. Check the actual draft and reopen its report.
+   Keep the signing disclosure. A scan is one piece of evidence and cannot
+   guarantee that a file is safe.
+
+```markdown
+## 🛡️ Security & verification
+
+This release was built in public GitHub Actions workflows, tested automatically and verified against its source commit before publication.
+
+- [VirusTotal report](https://www.virustotal.com/gui/file/HASH) — Scan results for the official VERSION installer.
+- [SHA-256 checksums](https://github.com/Pav-Osmolski/DS4Windows/releases/download/VERSION/SHA256SUMS.txt) — Check your downloads.
+- [Source code](https://github.com/Pav-Osmolski/DS4Windows/tree/VERSION) — Inspect this release’s source.
+- [Build verification records](https://github.com/Pav-Osmolski/DS4Windows/releases/download/VERSION/RELEASE-BUILD.json) — Check the source commit, build provenance and assets.
+```
+
 ### Explicit rebuild fallback
 
 If the candidate is missing or expired, run **CI Build** from the intended main
@@ -102,11 +143,11 @@ the full test/build/package path again, including installer layout, install,
 repair, uninstall and both upgrade baselines. It is an explicit recovery path,
 not the default. Existing assets are never overwritten in either mode.
 
-Publish DS4Updater 2.0.10 as the latest stable updater before publishing the
-first DS4Windows release that puts the application DLL and both .NET sidecars
-under `Runtime`. Older DS4Windows releases fetch the latest updater before
-starting an update. That updater accepts both package layouts and removes
-obsolete files recorded in the previous portable ownership manifest.
+Current packages keep the application DLL and both .NET sidecars under
+`Runtime`. DS4Updater 2.0.10 added support for that layout and the previous
+layout, including removal of obsolete files recorded in the portable ownership
+manifest. Older DS4Windows releases can fetch the latest updater before an
+update, so preserve both layouts when changing DS4Updater.
 
 The schema-1 release receipt format remains compatible with DS4Updater 2.0.9.
 Promoted releases additionally record the candidate CI run, attempt and artifact
@@ -126,8 +167,9 @@ ID. The receipt's `runId` identifies the successful release-preparation run;
   WIP branches remain independent; syncing main into one requires fresh tests.
 - Known documentation-only and issue-template-only changes run lightweight
   text, issue-form/chooser YAML and site validation, without Windows tests or
-  installer builds. Only Markdown/YAML files directly in `.github/ISSUE_TEMPLATE/`
-  qualify; mixed application, dependency or workflow changes retain their full
+  installer builds. Changes in `.github/ISSUE_TEMPLATE/` qualify when they
+  affect Markdown or YAML files directly in that directory. Mixed application,
+  dependency or workflow changes retain their full
   gates. Manual runs still perform the requested full validation. The always-present
   **checks** job fails if any selected CI gate fails or is cancelled, and can
   be required by main's branch protection without waiting for skipped jobs.

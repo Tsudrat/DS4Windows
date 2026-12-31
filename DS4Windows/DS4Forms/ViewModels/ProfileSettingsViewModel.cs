@@ -494,10 +494,16 @@ namespace DS4WinWPF.DS4Forms.ViewModels
             set => Global.LightbarSettingsInfo[device].ds4winSettings.flashType = (byte)value;
         }
 
+        public bool LightbarBatteryAlertEnabled
+        {
+            get => Global.LightbarSettingsInfo[device].ds4winSettings.BatteryAlertEnabled;
+            set => Global.LightbarSettingsInfo[device].ds4winSettings.BatteryAlertEnabled = value;
+        }
+
         public int FlashAt
         {
-            get => Global.LightbarSettingsInfo[device].ds4winSettings.flashAt; //Global.FlashAt[device];
-            set => Global.LightbarSettingsInfo[device].ds4winSettings.flashAt = value;
+            get => Global.LightbarSettingsInfo[device].ds4winSettings.FlashThreshold;
+            set => Global.LightbarSettingsInfo[device].ds4winSettings.FlashThreshold = value;
         }
 
         public string FlashColor
@@ -658,6 +664,56 @@ namespace DS4WinWPF.DS4Forms.ViewModels
 
         public event EventHandler RightStickDriftYAxisChanged;
 
+        private static readonly IReadOnlyList<ButtonPriorityChoice> buttonPriorityChoices =
+            Array.AsReadOnly(ButtonPrioritySettings.SupportedControls
+                .Select(control => new ButtonPriorityChoice(control,
+                    SpecialActionTriggerCatalog.Entries.Single(entry => entry.Control == control).Label))
+                .ToArray());
+
+        public IReadOnlyList<ButtonPriorityChoice> ButtonPriorityChoices => buttonPriorityChoices;
+
+        public bool ButtonPriorityEnabled
+        {
+            get => Global.GetButtonPriority(device).Enabled;
+            set
+            {
+                if (editorRetired || value == ButtonPriorityEnabled) return;
+                Global.SetButtonPriority(device, Global.GetButtonPriority(device) with { Enabled = value });
+                ButtonPriorityEnabledChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+
+        public DS4Controls ButtonPriorityFirst
+        {
+            get => Global.GetButtonPriority(device).First;
+            set => SetPriorityButton(value, first: true);
+        }
+
+        public DS4Controls ButtonPrioritySecond
+        {
+            get => Global.GetButtonPriority(device).Second;
+            set => SetPriorityButton(value, first: false);
+        }
+
+        private void SetPriorityButton(DS4Controls value, bool first)
+        {
+            if (editorRetired || !ButtonPrioritySettings.IsSupported(value)) return;
+            var current = Global.GetButtonPriority(device);
+            if (value == (first ? current.First : current.Second)) return;
+
+            // Choosing the other button swaps the pair in a single update.
+            var next = first
+                ? current with { First = value, Second = value == current.Second ? current.First : current.Second }
+                : current with { Second = value, First = value == current.First ? current.Second : current.First };
+            Global.SetButtonPriority(device, next);
+            if (current.First != next.First) ButtonPriorityFirstChanged?.Invoke(this, EventArgs.Empty);
+            if (current.Second != next.Second) ButtonPrioritySecondChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        public event EventHandler ButtonPriorityEnabledChanged;
+        public event EventHandler ButtonPriorityFirstChanged;
+        public event EventHandler ButtonPrioritySecondChanged;
+
         public int DebouncingMs
         {
             get => Global.DebouncingMs[device];
@@ -670,10 +726,75 @@ namespace DS4WinWPF.DS4Forms.ViewModels
 
         public event EventHandler DebouncingMsChanged;
 
+        public int Ds3MotionSmoothingMs
+        {
+            get => Global.Ds3MotionSmoothingMs[device];
+            set
+            {
+                int clamped = Math.Clamp(value, 0, DS3PitchRollEstimator.MaxSmoothingMs);
+                if (clamped == Ds3MotionSmoothingMs) return;
+                Global.Ds3MotionSmoothingMs[device] = clamped;
+                Ds3MotionSmoothingMsChanged?.Invoke(this, EventArgs.Empty);
+                CanAdaptDs3SmoothingChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+
+        public event EventHandler Ds3MotionSmoothingMsChanged;
+        public bool CanAdaptDs3Smoothing => Ds3MotionSmoothingMs > DS3PitchRollEstimator.FastWindowMs;
+        public event EventHandler CanAdaptDs3SmoothingChanged;
+
+        public bool Ds3AdaptiveSmoothing
+        {
+            get => Global.Ds3AdaptiveSmoothing[device];
+            set => Global.Ds3AdaptiveSmoothing[device] = value;
+        }
+
         public bool UseDs3PitchRollSim
         {
             get => Global.UseDs3PitchRollSim[device];
             set => Global.UseDs3PitchRollSim[device] = value;
+        }
+
+        public int LSVerticalAssist
+        {
+            get => Global.LSModInfo[device].VerticalAssist;
+            set => Global.LSModInfo[device].VerticalAssist = value;
+        }
+
+        public int RSVerticalAssist
+        {
+            get => Global.RSModInfo[device].VerticalAssist;
+            set => Global.RSModInfo[device].VerticalAssist = value;
+        }
+
+        public bool LSHighPrecisionCustomCurve
+        {
+            get => Global.LSModInfo[device].highPrecisionCustomCurve;
+            set => Global.LSModInfo[device].highPrecisionCustomCurve = value;
+        }
+
+        public bool RSHighPrecisionCustomCurve
+        {
+            get => Global.RSModInfo[device].highPrecisionCustomCurve;
+            set => Global.RSModInfo[device].highPrecisionCustomCurve = value;
+        }
+
+        public int RumbleLift
+        {
+            get => Global.RumbleResponse[device].Lift;
+            set => Global.RumbleResponse[device] = Global.RumbleResponse[device] with { Lift = value };
+        }
+
+        public int RumbleMinimumMs
+        {
+            get => Global.RumbleResponse[device].MinimumMs;
+            set => Global.RumbleResponse[device] = Global.RumbleResponse[device] with { MinimumMs = value };
+        }
+
+        public int RumbleFadeMs
+        {
+            get => Global.RumbleResponse[device].FadeMs;
+            set => Global.RumbleResponse[device] = Global.RumbleResponse[device] with { FadeMs = value };
         }
 
         public int RumbleBoost
@@ -4501,7 +4622,7 @@ namespace DS4WinWPF.DS4Forms.ViewModels
         {
             if (editorRetired || discoveryStarted) return;
             discoveryStarted = true;
-            _ = ObserveDiscoveryAsync(RefreshAudioEndpointChoicesAsync);
+            _ = ObserveDiscoveryAsync(() => RefreshAudioEndpointChoicesAsync(false));
             _ = ObserveDiscoveryAsync(() => RefreshUsbPollingAsync(discoveryControllerPath,
                 discoveryVendorId, discoveryProductId));
         }
@@ -4516,10 +4637,12 @@ namespace DS4WinWPF.DS4Forms.ViewModels
             }
         }
 
-        private async System.Threading.Tasks.Task RefreshAudioEndpointChoicesAsync()
+        internal void RefreshEditorAudioDevices() => _ = ObserveDiscoveryAsync(() => RefreshAudioEndpointChoicesAsync(true));
+
+        private async System.Threading.Tasks.Task RefreshAudioEndpointChoicesAsync(bool force)
         {
             if (editorRetired) return;
-            await AudioEndpointChoiceCache.RefreshAsync().ConfigureAwait(false);
+            await AudioEndpointChoiceCache.RefreshAsync(force).ConfigureAwait(false);
 
             System.Windows.Threading.Dispatcher dispatcher =
                 Application.Current?.Dispatcher;
@@ -5620,6 +5743,7 @@ namespace DS4WinWPF.DS4Forms.ViewModels
     }
 
     public sealed record FlickCalibrationTriggerChoice(DS4Controls Control, string Label);
+    public sealed record ButtonPriorityChoice(DS4Controls Control, string Label);
 
     public class AudioEndpointChoice : System.ComponentModel.INotifyPropertyChanged
     {

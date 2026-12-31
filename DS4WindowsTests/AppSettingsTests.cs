@@ -192,6 +192,61 @@ namespace DS4WindowsTests
         }
 
         [TestMethod]
+        [DataRow("Latte", "Mocha")]
+        [DataRow("Standard", "Standard")]
+        public void LogPalettesRoundTripIndependentlyPerResolvedTheme(string light, string dark)
+        {
+            var store = new BackingStore();
+            var themes = new[] { AppThemeChoice.Light, AppThemeChoice.Dark, AppThemeChoice.Graphite,
+                AppThemeChoice.Paper, AppThemeChoice.Midnight };
+            string[] ids = { light, dark, "TokyoNight", "SolarizedLight", "Dracula" };
+            for (int i = 0; i < themes.Length; i++) store.logPalettes.Set(themes[i], ids[i]);
+            var saved = new AppSettingsDTO();
+            saved.MapFrom(store);
+            store.logPalettes.Set(AppThemeChoice.Dark, "Dracula");
+            var serializer = new XmlSerializer(typeof(AppSettingsDTO));
+            using var writer = new StringWriter();
+            serializer.Serialize(writer, saved);
+            using var reader = new StringReader(writer.ToString());
+            var restored = new BackingStore();
+            ((AppSettingsDTO)serializer.Deserialize(reader)).MapTo(restored);
+            for (int i = 0; i < themes.Length; i++)
+                Assert.AreEqual(ids[i], restored.logPalettes.Get(themes[i]));
+            Assert.IsNull(restored.logPalettes.Get(AppThemeChoice.HighContrast));
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void Switch2BluetoothDiscoveryDefaultsOffAndRespectsExplicitChoices(bool enabled)
+        {
+            var serializer = new XmlSerializer(typeof(AppSettingsDTO));
+            using var legacyReader = new StringReader(appSettingsXml);
+            var legacy = (AppSettingsDTO)serializer.Deserialize(legacyReader);
+            var store = new BackingStore();
+            Assert.IsFalse(store.deviceOptions.Switch2BluetoothDiscoveryEnabled);
+            legacy.MapTo(store);
+            Assert.IsFalse(store.deviceOptions.Switch2BluetoothDiscoveryEnabled);
+            store.deviceOptions.Switch2BluetoothDiscoveryEnabled = enabled;
+            store.deviceOptions.SetManualSupport(ControllerSupportFamily.SwitchPro, !enabled);
+            store.deviceOptions.SetManualSupport(ControllerSupportFamily.JoyCon, !enabled);
+            store.deviceOptions.SetManualSupport(ControllerSupportFamily.GameCube, !enabled);
+            store.deviceOptions.AutomaticallyEnableControllerSupport = true;
+
+            var saved = new AppSettingsDTO();
+            saved.MapFrom(store);
+            using var writer = new StringWriter();
+            serializer.Serialize(writer, saved);
+            using var reader = new StringReader(writer.ToString());
+            var restored = new BackingStore();
+            ((AppSettingsDTO)serializer.Deserialize(reader)).MapTo(restored);
+            Assert.AreEqual(enabled, restored.deviceOptions.Switch2BluetoothDiscoveryEnabled);
+            Assert.AreEqual(!enabled, restored.deviceOptions.SwitchProDeviceOpts.Enabled);
+            Assert.AreEqual(!enabled, restored.deviceOptions.JoyConDeviceOpts.Enabled);
+            Assert.AreEqual(!enabled, restored.deviceOptions.GameCubeDeviceOpts.Enabled);
+        }
+
+        [TestMethod]
         [DataRow(false)]
         [DataRow(true)]
         public void GameCubeSupportDefaultsToDisabledAndRetainsSavedPreferences(bool enabled)
@@ -214,6 +269,28 @@ namespace DS4WindowsTests
             var restored = new BackingStore();
             roundTrip.MapTo(restored);
             Assert.AreEqual(enabled, restored.deviceOptions.GameCubeDeviceOpts.Enabled);
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void ReopenAfterUpdateIsOptInAndRoundTrips(bool enabled)
+        {
+            var serializer = new XmlSerializer(typeof(AppSettingsDTO));
+            using var legacyReader = new StringReader(appSettingsXml);
+            var store = new BackingStore();
+            ((AppSettingsDTO)serializer.Deserialize(legacyReader)).MapTo(store);
+            Assert.IsFalse(store.reopenAfterUpdate);
+
+            store.reopenAfterUpdate = enabled;
+            var saved = new AppSettingsDTO();
+            saved.MapFrom(store);
+            using var writer = new StringWriter();
+            serializer.Serialize(writer, saved);
+            using var reader = new StringReader(writer.ToString());
+            var restored = new BackingStore();
+            ((AppSettingsDTO)serializer.Deserialize(reader)).MapTo(restored);
+            Assert.AreEqual(enabled, restored.reopenAfterUpdate);
         }
 
         [TestMethod]
@@ -289,6 +366,56 @@ namespace DS4WindowsTests
             var restored = new BackingStore();
             ((AppSettingsDTO)serializer.Deserialize(reader)).MapTo(restored);
             Assert.IsFalse(restored.deviceOptions.DualSenseOpts.Enabled);
+        }
+
+        [TestMethod]
+        [DataRow("", true)]
+        [DataRow("<SkipDelayedControllerMedia>True</SkipDelayedControllerMedia>", true)]
+        [DataRow("<SkipDelayedControllerMedia>False</SkipDelayedControllerMedia>", false)]
+        [DataRow("<SkipDelayedControllerMedia>invalid</SkipDelayedControllerMedia>", true)]
+        public void DelayedControllerMediaDefaultsOnAndPersists(string element, bool expected)
+        {
+            var serializer = new XmlSerializer(typeof(AppSettingsDTO));
+            using var reader = new StringReader($"<Profile>{element}</Profile>");
+            var settings = (AppSettingsDTO)serializer.Deserialize(reader);
+            var store = new BackingStore();
+            settings.MapTo(store);
+            Assert.AreEqual(expected, store.skipDelayedControllerMedia);
+
+            var saved = new AppSettingsDTO();
+            saved.MapFrom(store);
+            using var writer = new StringWriter();
+            serializer.Serialize(writer, saved);
+            using var savedReader = new StringReader(writer.ToString());
+            var restored = new BackingStore();
+            ((AppSettingsDTO)serializer.Deserialize(savedReader)).MapTo(restored);
+            Assert.AreEqual(expected, restored.skipDelayedControllerMedia);
+        }
+
+        [TestMethod]
+        public void EditorViewsDefaultToListAndHiddenReadingsAndRememberIndependentChoices()
+        {
+            var serializer = new XmlSerializer(typeof(AppSettingsDTO));
+            using var legacyReader = new StringReader(appSettingsXml);
+            var store = new BackingStore();
+            ((AppSettingsDTO)serializer.Deserialize(legacyReader)).MapTo(store);
+            Assert.IsFalse(store.showAxisReadings);
+            Assert.IsFalse(store.showMappingTiles);
+            foreach (bool tiles in new[] { true, false })
+            foreach (bool visible in new[] { true, false })
+            {
+                store.showAxisReadings = visible;
+                store.showMappingTiles = tiles;
+                var saved = new AppSettingsDTO();
+                saved.MapFrom(store);
+                using var writer = new StringWriter();
+                serializer.Serialize(writer, saved);
+                using var reader = new StringReader(writer.ToString());
+                store = new BackingStore { showAxisReadings = !visible, showMappingTiles = !tiles };
+                ((AppSettingsDTO)serializer.Deserialize(reader)).MapTo(store);
+                Assert.AreEqual(visible, store.showAxisReadings);
+                Assert.AreEqual(tiles, store.showMappingTiles);
+            }
         }
 
         [TestMethod]

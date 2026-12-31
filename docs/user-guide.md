@@ -10,6 +10,19 @@ selected by your profile. Available settings depend on the controller and connec
 ![Overview dashboard](images/site/overview.webp)
 
 Start here for a summary of your connected controller, active profile and backend status.
+
+The top banner shows one message at a time. If a virtual controller fails,
+open **Components** to check VIIPER and USB/IP. If HidHide cannot hide a
+controller, use **Prevent double input** to review the settings. If a controller
+stays hidden after you stop the service, **Recover hidden controllers** opens
+a review step. Choose only the entries you want to restore.
+
+A failed automatic switch names the profile and controller. Open **Auto Profiles**
+to check the rule. With more than four virtual Xbox controllers, **Output Slots**
+shows which outputs count towards the XInput limit. Dismiss a warning to silence
+it for that incident. Resolved warnings clear automatically. Successful driver
+setup and repair messages disappear after five seconds.
+
 **Sound settings** and **Customize** are in the main window header, including
 when DS4Windows is stopped. Use **Customize** to choose which Overview cards to
 show, hide the input report rate or the titles beside its summary icons, or use
@@ -17,10 +30,17 @@ compact spacing. Hover over a summary icon to see its label.
 Hover over **Quick profile controls** to see how changes are saved and applied.
 Use **Show quick profile header** to hide the heading and its tooltip
 when it appears above the quick controls. The heading also hides automatically
-when all four quick-control sections are unticked. **Show Windows audio output**
+when no quick-control cards are visible. **Show Windows audio output**
 toggles the Windows playback device name at the top of **Output levels &
 processing**, above **Controller speaker**.
 Overview remembers these choices separately from your controller profiles.
+
+Under **Customize → Cards**, use **Card layout** to pick **1 column**, **2 columns**,
+or **Variable**. Both two-column layouts stack when the window narrows.
+Variable also stacks when only one column has cards to show. Drag a card by its
+handle, or expand **Reorder cards**, select a card, and use the arrows to move it.
+Use **Lock card positions** to turn off dragging. The controller summary stays
+at the top.
 
 Select the controller status badge to read the full status message. Select it
 again, press Escape, or click outside to close it.
@@ -35,6 +55,7 @@ Edit active profile, Lightbar and Disconnect become available when you select
 a controller that supports those actions.
 
 Use **Customize** to show or hide the Overview footer and choose its buttons.
+**Edit active profile** takes you straight to **Button Mapping**.
 Enable **Gyro Calibration** there to calibrate the selected controller from the
 footer. Set it on a stable surface and keep it still. The result appears at the
 top of the window and in the log.
@@ -46,6 +67,20 @@ choices for the controller cards apply when a controller is selected.
 The footer shows service state and the connected-controller count. Expand its
 activity area to read the complete message and use **Open log** for more detail.
 **Hotkeys** and **About** have separate shortcuts beside **Stop**.
+Select **About → Check for Updates** to run the same check available under
+**Settings → Updates & tools → Updates**.
+
+Use **Restart** if you need to reconnect one virtual controller while a
+game is open. It appears beside **Stop** when the selected controller has
+its own active virtual output and DS4Windows manages its HidHide protection.
+Pause first. DS4Windows replaces the virtual controller in the same slot,
+keeps the physical pad connected and hidden, and leaves other controllers
+alone.
+
+**Stop** and exiting DS4Windows remove virtual controllers and release the
+hiding rules DS4Windows manages. A game that stays open can then connect to
+the physical controller. If one tap moves two menu tabs after you
+start again, follow the [physical reconnect steps](troubleshooting.md#game-freezes-after-a-virtual-controller-reconnect).
 
 ![Overview with expanded footer activity details](images/site/overview-log-footer-expanded.webp)
 
@@ -53,10 +88,17 @@ activity area to read the complete message and use **Open log** for more detail.
 
 ![Connected controllers and profile controls](images/site/controllers.webp)
 
-The Controllers page shows connected devices, battery, connection and selected
-profile. Use the profile selector to choose a saved profile, and Edit to change
+The Controllers page shows each connected device, its connection and selected
+profile. The battery icon and percentage match Overview. A plus sign indicates
+charging. Use the profile selector to choose a saved profile, and Edit to change
 it. Link a profile to the controller ID when you want that device to reuse it.
 Temporary changes and wireless disconnect controls apply to the selected device.
+
+On **Overview** and **Controllers**, a speaker icon means **Stream audio to
+controller** is enabled. A microphone icon stays visible while **Forward
+controller microphone to Windows** is enabled. Its colour changes while
+DS4Windows forwards audio. Hover over either icon for its status. See
+[controller audio and microphone routing](controller-audio.md#speaker-and-headset-routing).
 
 Use the pencil after a controller’s MAC address to give it a custom name. Names
 can contain up to 50 letters, numbers and spaces. Press Enter or click outside
@@ -73,8 +115,8 @@ not change the controller type presented to games.
 
 For Joy-Cons, use Link/Unlink or the automatic pairing option. A pair needs a
 left and right controller of the same generation. Choose upright or sideways
-orientation for a single Joy-Con. Switch 2 Bluetooth discovery and association
-are available in **Settings → Controllers**; see [Nintendo setup and options](nintendo-options.md).
+orientation for a single Joy-Con. For Switch 2 controllers, turn on **Switch 2 Bluetooth discovery** in
+**Settings → Controllers → Device Options** before [pairing over Bluetooth](nintendo-options.md#connect-and-pair).
 
 Open **Controller info** on the controller card or Overview to inspect available
 physical and emulated device details. See the [Controller info guide](controller-info.md).
@@ -90,10 +132,41 @@ DualSense when the game supports that controller's features. Choose
 DirectInput or WinMM joystick input. Restart the game
 after changing output type if it does not detect the new virtual controller.
 
-You can rename, duplicate, import and export profiles from the Profiles page.
+Use **Import** for individual profile XML files. To bring over Special Actions,
+Auto Profiles and controller links too, [migrate a backup of the old data
+folder](profile-editor.md#migrate-a-folder). **Preview** shows what will
+change before you import. If you are [moving from another fork](getting-started.md#moving-from-another-fork),
+keep the two data folders separate.
+
+You can also rename, duplicate and export profiles from the Profiles page.
 **Rename** and **Duplicate** use the same inline panel below the toolbar. Opening
 one replaces the other; selecting a different profile closes the pending panel.
 Rename prefills the existing name, while Duplicate starts with an empty name.
+
+### Compare saved profiles
+
+Select a profile in **Profiles** and choose **Compare**. Pick another saved
+profile or **Factory defaults**. Factory defaults are the settings DS4Windows
+starts with, even if you have edited the profile named `Default`.
+
+![Compare profiles showing a saved DualSense profile beside Factory defaults with Show differences only selected](images/site/profiles-compare-profiles.webp)
+
+Read each row from left to right. In this example, **Automatic BT Poll Rate**
+is off in the saved profile and on in **Factory defaults**. Use the arrows
+between the selectors to swap the two columns.
+
+- **Show differences only** starts on. Turn it off to check matching settings too.
+- Search by setting or value. **Copy differences** copies the changes matching
+  the search, in left-to-right order. Check for personal paths and macro details
+  before sharing the text.
+- **Find duplicates** checks all saved profiles, including those hidden by the
+  Profiles search. Each group lists matching profiles and known uses such as
+  controller assignments, Auto Profiles and special actions. Unreadable or
+  unsupported files are listed separately.
+
+Comparison uses saved controller settings and ignores profile names, icons and
+file dates. It leaves the active profile and all files unchanged. Two profiles
+can have identical settings and still be needed by different games.
 
 ### DualShock 3 pressure-sensitive mappings
 
@@ -259,9 +332,10 @@ tasks. Use [Nintendo Options](nintendo-options.md) and
 
 Special Actions uses an **Enabled** checkbox for each action. Check it to use
 that action in this profile. Select a row before choosing **Edit Action** or
-**Remove Action**; **New Action** creates a shortcut and **Export actions** saves
-an export. Long names and triggers wrap, and narrow windows allow horizontal
-scrolling. Trigger Lab protection notices remain visible above the list.
+**Remove Action**. Use **New Action** to create a shortcut, **Export actions**
+to save definitions and **Import actions** to bring them back. Each row stays
+the same height. Hover over shortened text to read it in full.
+[Restore profile assignments](profile-editor.md#moving-special-actions-from-ryochan7)
 
 ![Special Actions list and profile action controls](images/site/profile-editor-special-actions.webp)
 
@@ -284,11 +358,13 @@ Sensor bars are read-only; configure behavior on the other editor pages.
 
 ![Profile Editor button mapping and controller layout](images/site/profile-editor-button-mapping.webp)
 
-The controller diagram follows the selected controller layout.
+In [Button Mapping](profile-editor.md#button-mapping), choose **List** (the default)
+or **Tiles** beside **Show live preview**. The number of tile columns adjusts to
+the window width. DS4Windows remembers your view across profiles and restarts.
 
 ![Button remapping dialog](images/site/remapping-dialog.webp)
 
-Select a mapped control to open the remapping dialog and choose its action.
+Select a control on the diagram or double-click a row or tile to choose its action.
 
 Save to keep your edits. Back to Profiles cancels editing. Test one change at a
 time, especially dead zones, gyro sensitivity and trigger effects.
@@ -312,6 +388,12 @@ in the editor for the profile you are configuring.
    to a repeatable section of sound. Increase strength gradually.
 5. In the editor, use Apply/Save to keep the profile configuration. Main-page
    changes are live profile changes; resolve any unsaved-change notice on Overview.
+
+On a wired DualSense or DualSense Edge, keep the controller's playback device
+enabled even if you use headphones or emulate an Xbox controller. If you see a
+warning, select **Enable audio device** for the named controller. The controls
+stay on the page after the banner fades. You can keep listening through your
+usual output. See [Recover a disabled controller audio device](controller-audio.md#recover-a-disabled-controller-audio-device).
 
 System audio uses Windows' default output, not every output from an audio router
 such as Sonar. App capture follows the selected app on its output. **Automatically
@@ -471,9 +553,9 @@ diagnose it instead of repeatedly adding more outputs.
 | --- | --- |
 | General | Startup, window behavior, notifications and latency warnings |
 | Appearance | App theme, sidebar icon, tray icon, language and tooltips |
-| Controllers | Device Options, automatic controller support, device hiding, Steam Input recovery, connection options, swipe profiles and Nintendo pairing |
+| Controllers | [Local multiplayer](#local-multiplayer-with-up-to-eight-controllers), Device Options, automatic controller support, device hiding, Steam Input recovery, connection options, swipe profiles and Nintendo pairing |
 | Components | VIIPER setup and logs, USB/IP removal and restoration, and optional HidHide and FakerInput drivers |
-| Updates & tools | Update checks, profile folder, diagnostic utilities, verbose logging and optional profile-editor timing logs (off by default) |
+| Updates & tools | Update checks, profile folder, setup tools, verbose logging, VIIPER debug logging, controller timing diagnostics and profile-editor timing logs |
 | Integrations | DSX game mods, UDP motion output and OSC control/monitoring |
 | Advanced | Custom Steam folder, executable name, process priority and absolute mouse display |
 
@@ -507,6 +589,11 @@ focus the search; **Clear**, or **Escape** while typing, returns to the selected
 section. Searching keeps your edits. The app remembers the last selected section
 when you close it normally.
 
+If you installed DS4Windows with Setup, you can enable **Automatically reopen
+DS4Windows after an update** under **Settings > Updates & tools > Updates**.
+It is off by default and applies when you start an update from DS4Windows.
+Setup can still ask for administrator approval or a Windows restart.
+
 Open **Settings > Updates & tools > Changelog** to read release history in the
 app. The reader follows your theme, separates release headings, and fits images
 to the reading area as you resize the window. If notes cannot be loaded, use
@@ -521,6 +608,29 @@ immediately.
 Use [Swipe profiles](swipe-profiles.md) to limit profile cycling. For double
 input, configure HidHide and check overlapping Steam Input mappings.
 Run at Startup and Start Minimized are separate choices.
+
+### DualSense Bluetooth playback
+
+**Settings → Controllers → DualSense Bluetooth latency** controls how much
+audio and vibration your DualSense or DualSense Edge buffers over Bluetooth.
+The numbers are unitless buffer levels. For example, **64** does not mean a
+64 ms delay. This setting applies across profiles and leaves USB playback
+and button input timing unchanged.
+
+Start with **Auto (Recommended)**. Each controller starts at **64** and
+adjusts independently. Auto can raise the buffer to **128** if it repeatedly
+runs low. It waits for stable playback and a quiet moment before lowering
+the level. While **Stream audio to controller** is enabled, Auto keeps a
+minimum of **64**, even if you pause the game or mute the sound. For haptics
+alone it can drop to **48** after at least 30 seconds of stable playback.
+
+| Fixed level | When to try it |
+| --- | --- |
+| **128 (Maximum buffer)** or **96 (Larger buffer)** | Audio still breaks up at 80. Extra buffering can add delay. |
+| **80 (If audio skips)** | The controller speaker or headset cuts out on Auto. |
+| **64 (Balanced)** | You want to keep the starting level fixed. |
+| **48 (Low latency)** | You mainly use haptics and want a quicker response. Streaming audio may skip. |
+| **32 (Audio may skip)** | You want the smallest buffer and can tolerate dropouts. Auto never selects 32. |
 
 ### Notification-area menu
 
@@ -539,9 +649,11 @@ virtual output status in **Settings > Controllers**.
 
 ![Component management showing backend status, optional drivers and recovery](images/site/settings-components.webp)
 
-- **VIIPER** shows the selected backend and its running status. Click its logo
-  to start a verified backend that is stopped. Use **Install / Repair VIIPER**
-  to fix a backend that needs attention.
+- **VIIPER (DS4Windows fork)** shows the version and abbreviated source commit for
+  the verified executable, or the expected build when verification fails. Hover
+  over the build for the full commit and executable SHA-256. Click the logo to
+  start a verified backend that is stopped. Use **Install / Repair VIIPER** to
+  fix a backend that needs attention.
 - **USB/IP** can be removed from Windows with administrator approval.
   Close games and other applications using USB/IP first. If an import is
   still attached, removal stops. Restart Windows, reopen Components and
@@ -551,8 +663,8 @@ virtual output status in **Settings > Controllers**.
 - **HidHide** shows whether DS4Windows manages hiding automatically and whether
   the driver is currently applying its configured rules across Windows.
   Automatic hiding can turn on driver cloaking when a controller needs hiding.
-  Use **Hiding settings** for the automatic preference, or click the HidHide
-  logo or **Open HidHide…** to manage rules in the configuration client.
+  Use **Hiding settings** for the automatic preference. Click the HidHide logo
+  to manage individual rules in the configuration client.
   Manual rules can remain active with automatic hiding turned off. After **Stop**,
   **Recover hidden controllers…** offers selective recovery of older hiding rules.
   Nothing is selected automatically; configuration is backed up before changes.
@@ -564,6 +676,25 @@ virtual output status in **Settings > Controllers**.
 
 Install missing optional drivers here. To remove an optional shared driver,
 use **Manage shared drivers…** to open Windows Installed apps.
+
+### Controller/Driver Setup
+
+Open **Settings → Updates & tools → Controller/Driver Setup** to check
+virtual-controller prerequisites. The window shows separate VIIPER and USB/IP
+status lines, including the detected USB/IP version when available. Opening it
+leaves the controller service running.
+
+- **Refresh** repeats the status checks. **Open log** opens a setup log when
+  one is available.
+- **Install / Repair VIIPER** appears when the backend needs attention.
+  Starting an already installed backend is available when its prerequisites
+  are ready.
+- **Optional drivers** shows HidHide and FakerInput status and offers to
+  install a missing supported driver. **Components** opens the full component
+  management page.
+
+For a driver or readiness error, follow
+[Setup troubleshooting](troubleshooting.md#setup-needs-attention).
 
 ### Battery alerts
 
@@ -585,6 +716,10 @@ low-battery threshold, and expand **Configure voices, sounds and vibration**.
   **Profile Editor > Advanced > Audio**. For Bluetooth, use native game audio as
   the source. Profile speaker volume, controller mute and Windows endpoint volume
   still apply. This option does not switch on a disabled controller audio route.
+  If a Bluetooth battery alert reports a silent speaker, raise **Speaker volume**
+  in **Profile Editor > Advanced > Audio**. On DualSense and DualSense Edge,
+  also check whether the mute button is set to mute the speaker. Muting only
+  the microphone leaves speaker alerts available.
 - Configure **Low battery**, **Fully charged** and **On-demand battery check**
   independently: speech, a custom sound, sound followed by speech, or no audio.
   Each can also use an adjustable vibration pattern (strength, pulse length and
@@ -646,6 +781,31 @@ changing retention. Daily or 10 MB rotation can still split a long session.
 `startup_failure.log` is a separate report written when an unhandled error occurs.
 If startup has scrolled beyond the 1,000-entry limit, attach the saved log as well.
 
+### Log colour palettes
+
+Choose **Capture tools → Log colour palette** to change how the log looks.
+DS4Windows remembers your choice for each theme. Until you choose a palette,
+**Dark** and **Midnight** use Tokyo Night, **Graphite** uses Dracula,
+**Light** uses Catppuccin Latte and **Paper** uses Rosé Pine Dawn.
+
+The three dark themes offer Tokyo Night, Dracula and Catppuccin Mocha.
+Light and Paper offer Catppuccin Latte, Rosé Pine Dawn and Solarized Light.
+Choose **Standard** on any of these themes to restore the original log appearance.
+Timestamps and messages use the app’s text colour and regular font weight.
+**Follow Windows** uses the current Light or Dark choice. High contrast keeps
+its own colours.
+
+For colour palettes, the four swatches represent timestamps, temporary status
+messages, advisories and messages that need attention. The last group also
+appears in bold. All six palettes also highlight individual parts of a message.
+For example, in `queueGapMaxMs=144.17 retained=True` the parameter names,
+number and Boolean value have separate colours. You can also pick out controller
+names, status words, quoted strings, file paths, variables and comments.
+Choose **Standard** for plain text. **Copy Text**, **Export** and the log files
+always contain the original text without colour formatting.
+
+### Collect app and VIIPER logs
+
 **Verbose logging** is available directly on the Log page and stays in sync
 with the existing Settings control. Enable it, restart DS4Windows to include
 startup diagnostics, reproduce the problem, then turn it off after collecting
@@ -654,18 +814,53 @@ it does not upload a log or create a report automatically.
 
 **VIIPER debug logging** captures the backend's own diagnostic text separately
 from DS4Windows verbose logging. Enable it, fully exit both applications, then
-reopen DS4Windows normally. Use **Capture instructions** for the steps and
-**Open log folder** to find `viiper-debug.log`. Turn it off and restart both
-after testing. See [the VIIPER capture guide](troubleshooting.md#capture-viipers-own-debug-log).
+reopen DS4Windows normally. **Capture tools → Capture instructions** explains
+the steps. Use **Open log folder** to find `viiper-debug.log`. Turn off debug
+logging and restart both apps after testing. See [the VIIPER capture guide](troubleshooting.md#capture-viipers-own-debug-log).
+
+### Capture DualSense haptics
+
+Use this when a game’s vibration is late, missing or cut short. Connect one
+DualSense or DualSense Edge over USB or Bluetooth and choose **DualSense**
+or **DualSense Edge** as the emulated controller. For Bluetooth, start with
+[**Auto**](#dualsense-bluetooth-playback).
+
+1. In **Log → Capture tools**, select **Start haptics capture**.
+2. Play for up to 60 seconds. Repeat the affected action and note when you
+   noticed the problem. The capture observes existing playback sessions and
+   records timing, movement and signal levels without recording sound.
+3. Choose **Save haptics capture**, then **Export diagnostic ZIP**. Use
+   **Open log folder** to review the ZIP before sharing. It can include
+   multiple runs, process IDs and device and driver details.
+
+For a separate check, rest the controller on a flat surface and choose
+**Capture timed vibration pulses**. DS4Windows plays three short pulses
+and measures the time from virtual audio playback to detected movement.
+This excludes the game’s response time to a button press.
+
+Under **Advanced diagnostics**, a temporary **Bluetooth playback depth**
+applies for 60 seconds. Keep playing for eight more seconds to capture the
+return to your saved setting, or save early to end the override. **Benchmark
+grip latency** compares pulse timings across buffer levels. Optional Windows
+timing requires administrator approval and creates a separate ETL file that
+may include activity from other apps. Review it before sharing privately.
+
+### Controller timing diagnostics
 
 For an input-delay comparison, turn on **Controller timing diagnostics** in
-**Log** or in the **Diagnostics** section of **Device Options**, reproduce the
+**Log**, **Device Options** or **Settings > Updates & tools > Diagnostics**, reproduce the
 problem, then turn it off and choose **Copy timing
 summary**. Keep the controller connected until you have copied the results.
 The summary lists gaps between reports observed by DS4Windows and, when
 available, delays along the virtual output path. Each new capture starts a fresh
 sample. On Overview, hover over **Input rate** to see the longest recent input
 gap without starting a capture.
+
+For a physical DualSense, the summary includes the time spent waiting for a
+Windows HID read and the time spent processing the report callback. Compare
+those with **Input report gaps** and the virtual-output timings to see where
+spacing increased. A long HID read wait can also include time when the
+controller was idle.
 
 For the Switch 2 GameCube controller over Bluetooth, the summary also shows
 notification spacing for published reports and the time from the Windows
@@ -676,6 +871,8 @@ The Bluetooth link interval at startup appears in the log when Windows exposes i
 For Xbox One / Series output, the same capture adds details about slow and
 failed feedback to the app log. Pair it with the VIIPER debug log to compare
 [the feedback timestamps](troubleshooting.md#controller-input-drops-or-pauses-during-play).
+
+### Log storage and retention
 
 **Keep stored logs for up to** offers 1, 7, 14, 30 or 90 days; the default is
 **30 days**. The preference persists across restarts. Archives also rotate daily
@@ -694,30 +891,80 @@ when reporting an issue. Startup readiness and driver versions help distinguish
 a setup problem from a game/profile problem; they do not prove that a game's
 feedback features work. Review logs for personal information before sharing.
 
-Under **Settings → Updates & tools**, verbose logging adds diagnostic detail.
-**Profile editor timing logs** is a separate opt-in setting, off by default,
-for diagnosing editor opening phases. Enable only the information needed to
-reproduce an issue, collect it, then turn it off. Auto Profiles has its own debug
-message option. See [Troubleshooting](troubleshooting.md) for the first checks.
+Under **Settings > Updates & tools > Diagnostics**, use **Verbose logging**
+for detailed DS4Windows messages, **VIIPER debug logging** for the backend log,
+or **Controller timing diagnostics** for input and output timing.
+**Profile editor timing logs** records how long editor opening phases take and
+is off by default. Enable the relevant capture for a reproduction, collect it,
+then turn it off. Auto Profiles has its own debug message option.
+See [Troubleshooting](troubleshooting.md) for the first checks.
 
-### XInput controller test
+## Local multiplayer with up to eight controllers
 
-Open **Settings > Updates & tools > XInputChecker** to show the built-in XInput
-controller test. It replaces the former external-program launcher; no separate
-XInputChecker download is needed. Pressing the button again brings the same
-window forward.
+DS4Windows has eight input slots. Each supported controller can keep its own
+profile. A joined Joy-Con pair plays as one controller. Original Joy-Con halves
+can still occupy two input slots. The number of players a game accepts depends
+on the game and its input API.
 
-The four cards show Windows XInput slots 1-4, their connection status, pressed
-buttons, trigger values (0-255) and signed raw stick values (-32768 to 32767).
-Move each control to see which slot responds. These are Windows XInput slots,
-not DS4Windows controller/output slot numbers. A physical Xbox controller and an
-emulated Xbox output can each occupy a slot.
+[**XInput supports up to four controllers.**](https://learn.microsoft.com/en-us/windows/win32/xinput/getting-started-with-xinput#multiple-controllers) Physical Xbox
+controllers and virtual Xbox outputs can both use those positions. DS4Windows
+warns when its own attached Xbox 360 and Xbox One / Series outputs exceed four,
+including permanent outputs. Windows assigns the XInput indices. Switching
+between the two Xbox types does not raise this limit.
 
-Virtual DS4 and DualSense outputs do not appear here; use a compatible PlayStation
-tester for them. The test is read-only: it does not assign slots, create virtual
-controllers, trigger rumble or measure latency. If Windows XInput is unavailable,
-the window explains the error; close and reopen it to retry. Close the window
-when finished.
+**Example for eight players.** Check that the game allows eight local players
+and can use Xbox and DualShock 4 controllers together. If it can, try four of
+each. These choices control what the game sees, so the physical controllers
+can be different models.
+
+1. Open **Settings > Controllers > Local multiplayer** and enable **Choose outputs by input slot**.
+2. Set **Input slots 1–4** to **Xbox 360**.
+3. Set **Input slots 5–8** to **DualShock 4**. If the game expects DirectInput
+   joysticks instead, try [Generic Joystick](directinput-preview-guide.md).
+   This option is input-only and may require manual button assignments.
+4. Press **Stop**, then **Start** in DS4Windows. Connect the controllers and
+   check the assigned inputs and **Output Slots** before launching the game.
+5. Open [Controller tester](#controller-tester) and press a button on each pad.
+   Check the Xbox outputs under **XInput** and the others under **Windows HID**.
+   If the game still stops at player four, [check its input support](troubleshooting.md#only-four-players-can-join).
+
+You can leave either group on **Use profile setting** to keep its usual outputs.
+Both groups support every [emulated controller](controller-compatibility.md#choose-the-controller-the-game-should-see).
+This optional setting follows the input slot, including when another controller
+takes a vacant slot. It leaves saved profiles unchanged. If a profile disables
+virtual output, the group setting will keep it disabled. The Overview output selector is locked while a group overrides
+it. To restore normal profile behaviour, turn the option off and stop and
+start DS4Windows again.
+
+The sidebar shows up to four whole controller cards at a time. On smaller
+windows it shows fewer cards to keep Navigation visible. Scroll over the
+cards to reach the other controllers. **Device Options > Detected Controllers**
+also scrolls by whole cards.
+
+### Controller tester
+
+Open **Settings > Updates & tools > Controller tester**. The built-in tester
+reads controls without changing mappings or creating new outputs.
+
+- **XInput** shows four Windows positions with buttons, triggers and stick values.
+- **Windows HID** shows compatible devices exposed by Windows, including devices
+  beyond the first four. Move a control to identify its card. The numbers follow
+  detection order and can change after reconnecting. A is an axis and POV is a
+  hat switch. Windows may expose both a physical and a virtual device to DS4Windows.
+  Visibility here does not guarantee that a particular game supports the device.
+
+### Motion for input slots 5 to 8
+
+Under **Settings > Integrations**, enable the UDP motion server. Slots 1–4
+keep the usual port (26760 by default). Enable **Input slots 5–8**, choose a
+different unused port (default 26761) and click **Apply / Retry**. Both servers
+use the same listen address. Keep the default loopback address for local use.
+
+Each DSU endpoint advertises four pads numbered 0–3. For example, input slot 5
+is pad 0 on the second port. Select that endpoint in the receiving app. Using
+both groups together requires a client that supports multiple endpoints or
+separate clients. If the second port is busy, the first group keeps working.
+Choose a free port and apply again.
 
 ## Hotkeys and About
 
@@ -746,7 +993,8 @@ See [Controller audio and game feedback](controller-audio.md) for setup and
 
 For native DualSense feedback, the game must support it, the profile must use
 compatible output, and overlapping Steam Input remapping must be disabled for
-that game. Controller audio/speaker support is needed for advanced haptics.
+that game. Keep the matching virtual playback device enabled for game-authored
+waveform haptics.
 Supported feedback differs between controller models and USB/Bluetooth.
 
 Nintendo rumble translation does not add adaptive-trigger hardware. Original

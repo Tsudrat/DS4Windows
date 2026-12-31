@@ -15,11 +15,13 @@ internal enum SettingsFolder { AppData, Program }
 public sealed record OverviewLayoutPreferences
 {
     public int Version { get; init; } = 1;
+    public OverviewColumnMode ColumnMode { get; init; }
+    public string CardPlacement { get; init; }
+    public bool LockCardPositions { get; init; }
     public bool ShowProfilePicker { get; init; }
     public bool ShowAudioHaptics { get; init; }
     public bool ShowGyro { get; init; }
     public bool ShowControllerReadings { get; init; }
-    public bool ShowButtonMappingAction { get; init; }
     public bool ShowSpecialActionsAction { get; init; }
     public bool ShowAxisConfigAction { get; init; }
     public bool ShowQuickProfileHeading { get; init; } = true;
@@ -39,6 +41,8 @@ public sealed record OverviewLayoutPreferences
     public bool ShowDisconnectAction { get; init; } = true;
     public bool CompactSpacing { get; init; }
 }
+
+public enum OverviewColumnMode { Variable, OneColumn, TwoColumns }
 
 // The preference lives outside either settings directory, so choosing a protected
 // program directory does not require elevation. All persisted paths are relative
@@ -211,6 +215,27 @@ internal sealed class SettingsStorage
         RejectLink(file);
         Save(file, new SpecialActionOrderPreference { Names = NormalizeActionOrder(names) });
     }
+    internal string[] ExpandedSpecialActionSections
+    {
+        get
+        {
+            string file = Path.Combine(stateDirectory, "special-action-sections.json");
+            if (!File.Exists(file)) return Array.Empty<string>();
+            RejectLink(file);
+            if (new FileInfo(file).Length > 4096)
+                throw new InvalidDataException("Special Action section preferences are too large.");
+            return JsonSerializer.Deserialize<string[]>(File.ReadAllText(file)) ?? Array.Empty<string>();
+        }
+    }
+
+    internal void SetExpandedSpecialActionSections(string[] sections)
+    {
+        RejectLink(stateDirectory);
+        string file = Path.Combine(stateDirectory, "special-action-sections.json");
+        RejectLink(file);
+        Save(file, sections);
+    }
+
     private static string[] NormalizeActionOrder(string[] names) =>
         (names ?? Array.Empty<string>()).Where(name => !string.IsNullOrWhiteSpace(name))
             .Distinct(StringComparer.Ordinal).Take(10000).ToArray();
@@ -231,6 +256,22 @@ internal sealed class SettingsStorage
         preference.AutomaticUpdateCleanup = automatic;
         Save(preferencePath, preference);
     }
+    // The location picker runs before the application creates its directory skeleton.
+    internal bool SelectForStartup(SettingsFolder folder)
+    {
+        string root = Root(folder);
+        if (!CanWrite(root, out string reason)) throw new IOException(reason);
+        bool firstRun = !HasSettings(folder);
+        if (firstRun)
+        {
+            Directory.CreateDirectory(root);
+            if (!Global.SaveDefault(Path.Combine(root, "Profiles.xml")))
+                throw new IOException(UiText.Get("The destination is not writable.") + Environment.NewLine + root);
+        }
+        Remember(folder);
+        return firstRun;
+    }
+
     internal void Remember(SettingsFolder folder)
     {
         _ = Root(folder);

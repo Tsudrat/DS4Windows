@@ -94,8 +94,20 @@
   <data name="Cancel" xml:space="preserve">
     <value>キャンセル</value>
   </data>
+  <data name="CheckForUpdates" xml:space="preserve">
+    <value>更新を確認</value>
+  </data>
+  <data name="UpdateCheckUnavailableInLab" xml:space="preserve">
+    <value>ポータブル コントローラー ラボでは更新を確認できません。</value>
+  </data>
   <data name="CheckUpdateNow" xml:space="preserve">
     <value>今すぐ更新を確認</value>
+  </data>
+  <data name="ReopenAfterUpdateLabel" xml:space="preserve">
+    <value>更新後に DS4Windows を自動で開き直す</value>
+  </data>
+  <data name="ReopenAfterUpdateDescription" xml:space="preserve">
+    <value>アプリ内での更新に成功し、Windows の再起動が不要な場合に DS4Windows を開き直します。</value>
   </data>
   <data name="CheckUpdateStartup" xml:space="preserve">
     <value>DS4Windows スタートアップの更新をチェック</value>
@@ -378,7 +390,7 @@
     <value>リアルワールドカリブレーション</value>
   </data>
   <data name="ViGEmPluginFailure" xml:space="preserve">
-    <value>仮想コントローラは起動できませんでした(エラー {0})。Settings &gt; Controllers を開いて、Install / Repair VIIPER を選択します。</value>
+    <value>仮想コントローラーを起動できませんでした（エラー {0}）。「設定 &gt; コンポーネント」を開き、「VIIPER のインストール / 修復」を選択してください。詳細はログを確認してください。</value>
   </data>
   <data name="CRC32Fail" xml:space="preserve">
     <value>ワイヤレスデバイスのデータ整合性チェックに失敗しました。デバイスを閉じます。</value>
@@ -624,10 +636,13 @@
     <value>Switch Pro Controller サポート</value>
   </data>
   <data name="Copycat" xml:space="preserve">
-    <value>コピー</value>
+    <value>他社製DS4の互換モード</value>
+  </data>
+  <data name="CopycatHint" xml:space="preserve">
+    <value>他社製DS4で振動やライトバーが動作しない場合にお試しください。ソニー製ではオフのままにしてください。</value>
   </data>
   <data name="CopycatTip" xml:space="preserve">
-    <value>ソニー以外のDS4コントローラに使用されるいくつかのフラッグを変更します. It may fix rumble and lightbar support for some third-party DS4 clones</value>
+    <value>Copycat はこのコントローラーが USB と Bluetooth でエフェクトを受け取る方法を変更します。Bluetooth オーディオとライトバーの点滅コマンドが無効になります。</value>
   </data>
   <data name="Dark" xml:space="preserve">
     <value>ダーク</value>
@@ -747,7 +762,7 @@
     <value>アンチデッドゾーン</value>
   </data>
   <data name="Axial" xml:space="preserve">
-    <value>Axial</value>
+    <value>軸別</value>
   </data>
   <data name="AxisConfig" xml:space="preserve">
     <value>Axis Configについて</value>
@@ -780,7 +795,7 @@
     <value>Flick Stick</value>
   </data>
   <data name="Linear" xml:space="preserve">
-    <value>ラインナップ</value>
+    <value>リニア</value>
   </data>
   <data name="MaxOutput" xml:space="preserve">
     <value>マックス出力</value>
@@ -801,7 +816,7 @@
     <value>四角形</value>
   </data>
   <data name="Radial" xml:space="preserve">
-    <value>ラジオ</value>
+    <value>放射状</value>
   </data>
   <data name="Sensitivity" xml:space="preserve">
     <value>敏感性</value>
@@ -825,7 +840,7 @@
     <value>タッチ</value>
   </data>
   <data name="ViGEm117MinNeeded" xml:space="preserve">
-    <value>サポートされている VIIPER および USB/IP バージョンが必要です. Open Settings &gt; Controllers and select Install / Repair VIIPER.</value>
+    <value>対応するバージョンの VIIPER と USB/IP が必要です。「設定 &gt; コンポーネント」を開き、「VIIPER のインストール / 修復」を選択してください。</value>
   </data>
   <data name="AbsoluteMouse" xml:space="preserve">
     <value>絶対マウス</value>
@@ -1178,6 +1193,30 @@
   <data name="ProgramFolder" xml:space="preserve">
     <value>プログラムフォルダー</value>
   </data>
+  <data name="SaveWhere.ChooseTitle" xml:space="preserve">
+    <value>保存先を選択</value>
+  </data>
+  <data name="SaveWhere.AccountHelp" xml:space="preserve">
+    <value>この Windows アカウント用にプロファイルと設定を保存します。</value>
+  </data>
+  <data name="SaveWhere.PortableHelp" xml:space="preserve">
+    <value>ポータブル版として使えるように、プロファイルと設定を DS4Windows と同じフォルダーに保存します。</value>
+  </data>
+  <data name="SaveWhere.ExistingHelp" xml:space="preserve">
+    <value>両方のフォルダーに設定があります。使用するフォルダーを選択してください。もう一方のフォルダーは変更されません。</value>
+  </data>
+  <data name="SaveWhere.ChangeLater" xml:space="preserve">
+    <value>保存先は後から［プロファイル → Settings &amp; プロフィール］で変更できます。</value>
+  </data>
+  <data name="SaveWhere.Recommended" xml:space="preserve">
+    <value>推奨</value>
+  </data>
+  <data name="SaveWhere.ProgramFolder" xml:space="preserve">
+    <value>プログラムのフォルダー</value>
+  </data>
+  <data name="SaveWhere.NotWritable" xml:space="preserve">
+    <value>DS4Windows はこのフォルダーにファイルを保存できません。</value>
+  </data>
   <data name="SaveWhere.AppDataDescText" xml:space="preserve">
     <value>通常のインストールを好む人のために. Settings saved at %appdata%\DS4Windows</value>
   </data>
@@ -1320,7 +1359,7 @@
     <value>OK</value>
   </data>
   <data name="Custom" xml:space="preserve">
-    <value>コード</value>
+    <value>カスタム</value>
   </data>
   <data name="ControllerSupportMoonlight" xml:space="preserve">
     <value>仮想コントローラーサポート</value>
@@ -4153,6 +4192,9 @@ Backup : </value>
   <data name="UI_9255B99DDB12B222" xml:space="preserve">
     <value>VIIPER設定には注意が必要です。</value>
   </data>
+  <data name="UI_C7C2354F61B694E6" xml:space="preserve">
+    <value>プロファイルエディター &gt; 詳細設定 &gt; オーディオでスピーカーの音量を上げてください。</value>
+  </data>
   <data name="UI_92C0B64C3A3D57A0" xml:space="preserve">
     <value>コントローラのスピーカーが黙っているか、音量がゼロです。Profile Editor &gt; Advanced &gt; Audio and the controller mute button.</value>
   </data>
@@ -6175,7 +6217,7 @@ Backup : </value>
     <value>オリジナルコントローラのカリブレーションを使用するか、またはデフォルトでは利用できません。</value>
   </data>
   <data name="UI_FB55C412158E8F13" xml:space="preserve">
-    <value>VIIPERのインストール/修理</value>
+    <value>VIIPER のインストール / 修復</value>
   </data>
   <data name="UI_FBE3B925F47287BC" xml:space="preserve">
     <value>VIIPER Status Unknown</value>
@@ -6755,6 +6797,12 @@ Backup : </value>
   <data name="UI_BC72FF3C85FBD0E8" xml:space="preserve"><value>色を選択</value></data>
   <data name="UI_F417EC0D05827EEA" xml:space="preserve"><value>変更はすぐにプレビューされます。</value></data>
   <data name="UI_E4DB9A5AD7E50B2E" xml:space="preserve"><value>X/Y の入力と出力をリアルタイム表示。</value></data>
+  <data name="SkipDelayedControllerMediaLabel" xml:space="preserve">
+    <value>遅延したコントローラーの音声と触覚フィードバックをスキップ</value>
+  </data>
+  <data name="SkipDelayedControllerMediaDescription" xml:space="preserve">
+    <value>一時的な停止の後、遅延したスピーカー音声と波形による触覚フィードバックをスキップします。従来の再生動作に戻すにはオフにします。変更を適用するには「停止」をクリックしてから「開始」をクリックしてください。</value>
+  </data>
   <data name="GameBarBluetoothInputRecoveryLabel" xml:space="preserve">
     <value>Game BarでBluetoothコントローラーの入力を維持する</value>
   </data>
@@ -6790,6 +6838,11 @@ Backup : </value>
   <data name="UI_6FF14A035524A4A2" xml:space="preserve"><value>Windows の入力を使用</value></data>
   <data name="UI_A7B3C719D03BDBC3" xml:space="preserve"><value>共有ドライバーを管理…</value></data>
   <data name="UI_4246DC6CCF612AED" xml:space="preserve"><value>コンポーネントの診断情報をコピー</value></data>
+  <data name="GyroDualSensePassthroughTitle" xml:space="preserve"><value>DualSense パススルー</value></data>
+  <data name="Ds3MotionSmoothing" xml:space="preserve"><value>モーションの平滑化</value></data>
+  <data name="Ds3MotionSmoothingHelp" xml:space="preserve"><value>値を大きくすると照準が安定し、小さくすると反応が速くなります。0 にすると平滑化を無効にします。</value></data>
+  <data name="Ds3AdaptiveSmoothing" xml:space="preserve"><value>素早い動きでは平滑化を弱める</value></data>
+  <data name="Ds3MotionDescription" xml:space="preserve"><value>DualShock 3 の加速度センサーを使って、コントローラーを上下左右に傾けることで滑らかに照準を合わせます。</value></data>
   <data name="DualSenseGyroDeadband" xml:space="preserve">
     <value>ジャイロのデッドゾーン</value>
   </data>
@@ -6964,16 +7017,34 @@ Backup : </value>
   <data name="UI_28921D73B39580D4" xml:space="preserve"><value>{0} を初期化しています…</value></data>
   <data name="UI_4CB49E4CD89811DC" xml:space="preserve"><value>DS4Windows は停止しています</value></data>
   <data name="UI_3C152BCB8ECD152E" xml:space="preserve"><value>DS4Windows でコントローラーを使うには、右下の「{0}」を選択してください。</value></data>
+  <data name="Switch2BluetoothDiscovery" xml:space="preserve">
+    <value>Switch 2 の Bluetooth 検出</value>
+  </data>
+  <data name="Switch2BluetoothDiscoveryTip" xml:space="preserve">
+    <value>Switch 2 Pro、Joy-Con 2、GameCube コントローラーを検索します。適用するには DS4Windows を停止してから開始してください。</value>
+  </data>
+  <data name="UI_3292E2870861036F" xml:space="preserve">
+    <value>デバイスオプションで Switch 2 の Bluetooth 検出が無効になっています。</value>
+  </data>
+  <data name="UI_EDAFEC601CE0FDBD" xml:space="preserve">
+    <value>Bluetooth がオフです。オンにすると検出が始まります。</value>
+  </data>
   <data name="ControllerSupportGameCube" xml:space="preserve">
     <value>GameCube コントローラーのサポート</value>
   </data>
   <data name="EdgeControllerRearView" xml:space="preserve">
     <value>背面</value>
   </data>
+  <data name="MappingEditHint" xml:space="preserve">
+    <value>割り当てをダブルクリックして動作を変更します。</value>
+  </data>
   <data name="EditInControllerMappingList" xml:space="preserve">
     <value>リストで編集</value>
   </data>
   <data name="OverviewForwardControllerMicrophone" xml:space="preserve"><value>コントローラーのマイクを Windows に転送</value></data>
+  <data name="ControllerMicrophoneForwarding" xml:space="preserve"><value>DS4Windows はこのコントローラーのマイク音声を Windows に転送しています。</value></data>
+  <data name="ControllerMicrophoneEnabledIdle" xml:space="preserve"><value>コントローラーのマイク音声の転送は有効ですが、現在は転送していません。</value></data>
+  <data name="ControllerSpeakerStreaming" xml:space="preserve"><value>コントローラーへの音声ストリーミングが有効です。</value></data>
   <data name="OverviewVirtualMicrophoneOpen" xml:space="preserve"><value>DS4Windows マイクのエンドポイントは Windows で開きます。</value></data>
   <data name="OverviewDirectUsbMicrophoneHelp" xml:space="preserve"><value>直接USBを使用するには、物理マイク DualSense を Windows 音声設定の入力で選択します。</value></data>
   <data name="OverviewDirectUsbSpeakerHelp" xml:space="preserve"><value>Windows は、USB DualSense オーディオに 4 つのチャンネルを使用します。前面のチャンネルは音を持ち、後ろのチャンネルはネイティブなハプティックを持ちます。</value></data>
@@ -7163,4 +7234,154 @@ Backup : </value>
   <data name="ProfileAudioBluetoothProcessing" xml:space="preserve"><value>Bluetooth スピーカーの音声処理</value></data>
   <data name="ProfileAudioLegacyMicRouting" xml:space="preserve"><value>従来のマイク ルーティング</value></data>
   <data name="ProfileAudioMuteTargetsHelp" xml:space="preserve"><value>選択した音声がミュートされている間、ミュート LED が点灯します。</value></data>
+  <data name="UI_9F4A106271AA19E1" xml:space="preserve"><value>検出されません</value></data>
+  <data name="UI_E159B06187D369A0" xml:space="preserve"><value>一時停止中</value></data>
+  <data name="DeviceOptionsNoAdditionalSettings" xml:space="preserve"><value>このコントローラー固有のオプションはありません。</value></data>
+  <data name="OverviewCardLayout" xml:space="preserve"><value>カードのレイアウト</value></data>
+  <data name="OverviewVariableColumns" xml:space="preserve"><value>可変</value></data>
+  <data name="OverviewOneColumn" xml:space="preserve"><value>1 列</value></data>
+  <data name="OverviewTwoColumns" xml:space="preserve"><value>2 列</value></data>
+  <data name="OverviewReorderCards" xml:space="preserve"><value>カードを並べ替える</value></data>
+  <data name="OverviewLeftColumn" xml:space="preserve"><value>左の列</value></data>
+  <data name="OverviewRightColumn" xml:space="preserve"><value>右の列</value></data>
+  <data name="OverviewLockCardPositions" xml:space="preserve"><value>カードの位置を固定する</value></data>
+  <data name="OverviewDragToMoveCard" xml:space="preserve"><value>ドラッグしてカードを移動</value></data>
+  <data name="ReadingsSensorGuide" xml:space="preserve"><value>四角は加速度の入力、リングは X/Z の出力です。ジャイロと Y 軸は入力のみ表示します。</value></data>
+  <data name="ReadingsMarkerGuide" xml:space="preserve"><value>色付きの四角は入力、灰色の四角はプロファイルの出力を示します。赤はデッドゾーンとドリフトを示します。</value></data>
+  <data name="ReadingsMotionComparison" xml:space="preserve"><value>X/Z 入力とプロファイル出力</value></data>
+  <data name="ReadingsPressureUnavailable" xml:space="preserve"><value>ボタンの押し込みの強さを表示するには、DualShock 3 を SXS モードで接続してください。</value></data>
+  <data name="ProfileCompare" xml:space="preserve"><value>比較</value></data>
+  <data name="ProfileCompareTitle" xml:space="preserve"><value>プロファイルを比較</value></data>
+  <data name="ProfileNewTip" xml:space="preserve"><value>プロファイルを作成</value></data>
+  <data name="ProfileEditTip" xml:space="preserve"><value>選択したプロファイルを編集</value></data>
+  <data name="ProfileDuplicateTip" xml:space="preserve"><value>選択したプロファイルをコピー</value></data>
+  <data name="ProfileRenameTip" xml:space="preserve"><value>選択したプロファイルの名前を変更</value></data>
+  <data name="ProfileDeleteTip" xml:space="preserve"><value>選択したプロファイルを削除</value></data>
+  <data name="ProfileFactory" xml:space="preserve"><value>初期設定</value></data>
+  <data name="ProfileOnlyChanges" xml:space="preserve"><value>差分のみ表示</value></data>
+  <data name="ProfileFindDuplicates" xml:space="preserve"><value>重複を検索</value></data>
+  <data name="ProfileCopyChanges" xml:space="preserve"><value>差分をコピー</value></data>
+  <data name="ProfileSwap" xml:space="preserve"><value>左右を入れ替え</value></data>
+  <data name="ProfileChanges" xml:space="preserve"><value>差分</value></data>
+  <data name="ProfileIdentical" xml:space="preserve"><value>設定は同一です</value></data>
+  <data name="ProfileNoDuplicates" xml:space="preserve"><value>重複はありません</value></data>
+  <data name="ProfileSkipped" xml:space="preserve"><value>比較できませんでした</value></data>
+  <data name="ProfileCopied" xml:space="preserve"><value>コピーしました</value></data>
+  <data name="ProfileCopyError" xml:space="preserve"><value>コピーできませんでした。再試行してください。</value></data>
+  <data name="ProfileUsedBy" xml:space="preserve"><value>使用先</value></data>
+  <data name="ProfileSwipe" xml:space="preserve"><value>スワイプ切り替え</value></data>
+  <data name="UI_E0E65867AB32568D" xml:space="preserve"><value>すべてのアクションが登録済みです。変更はありません。</value></data>
+  <data name="UI_1AB4BD3B2B811933" xml:space="preserve"><value>新しいアクションを {0} 件インポートしますか？これらの名前を含むプロファイルでは、マクロやプログラムもすぐに実行できます。信頼できるファイルのみインポートしてください。</value></data>
+  <data name="UI_3F4567616D887486" xml:space="preserve"><value>既存のアクションの割り当ては維持されます。名前が変更されたコピーは内容を確認し、手動で選択してください。</value></data>
+  <data name="Migrate" xml:space="preserve"><value>移行</value></data>
+  <data name="MigrationTitle" xml:space="preserve"><value>DS4Windows から移行</value></data>
+  <data name="MigrationHint" xml:space="preserve"><value>Profiles と Actions.xml がある以前のデータフォルダーを選択してください。名前が重複するプロファイルは改名されます。</value></data>
+  <data name="MigrationLinks" xml:space="preserve"><value>コントローラーとプロファイルの関連付け</value></data>
+  <data name="MigrationDevices" xml:space="preserve"><value>コントローラー設定</value></data>
+  <data name="MigrationPreferences" xml:space="preserve"><value>ウィンドウと通知の設定</value></data>
+  <data name="MigrationPreview" xml:space="preserve"><value>プレビュー</value></data>
+  <data name="MigrationSame" xml:space="preserve"><value>別のデータフォルダーを選択してください。</value></data>
+  <data name="MigrationSkipped" xml:space="preserve"><value>スキップ</value></data>
+  <data name="MigrationKept" xml:space="preserve"><value>保持</value></data>
+  <data name="MigrationAdd" xml:space="preserve"><value>追加</value></data>
+  <data name="MigrationMissing" xml:space="preserve"><value>不足しているアクション</value></data>
+  <data name="MigrationReview" xml:space="preserve"><value>確認</value></data>
+  <data name="MigrationUnavailable" xml:space="preserve"><value>プログラムが見つかりません</value></data>
+  <data name="MigrationConflict" xml:space="preserve"><value>ファイルを確認し、もう一度プレビューしてください。</value></data>
+  <data name="MigrationEmpty" xml:space="preserve"><value>インポートする項目はありません</value></data>
+  <data name="MigrationTrust" xml:space="preserve"><value>信頼できるファイルのみインポートしてください。プロファイルはマクロやプログラムをすぐに実行できます。</value></data>
+  <data name="MigrationDone" xml:space="preserve"><value>移行が完了しました。バックアップフォルダー</value></data>
+  <data name="ShowEnabledOnly" xml:space="preserve"><value>有効なアクションのみ表示</value></data>
+  <data name="NoEnabledActions" xml:space="preserve"><value>このプロファイルで有効なアクションはありません。</value></data>
+  <data name="EnableLightbarBatteryAlert" xml:space="preserve"><value>バッテリー警告を有効にする</value></data>
+  <data name="MultiplayerTitle" xml:space="preserve"><value>ローカルマルチプレイ</value></data>
+  <data name="RouteBySlot" xml:space="preserve"><value>入力スロットごとに出力を選択</value></data>
+  <data name="MultiplayerHint" xml:space="preserve"><value>DS4Windows を停止してから開始すると適用されます。保存済みのプロファイルと無効な出力は変更されません。</value></data>
+  <data name="FirstFourSlots" xml:space="preserve"><value>入力スロット 1–4</value></data>
+  <data name="LastFourSlots" xml:space="preserve"><value>入力スロット 5–8</value></data>
+  <data name="UseProfileOutput" xml:space="preserve"><value>プロファイルの設定を使用</value></data>
+  <data name="ControllerTester" xml:space="preserve"><value>コントローラーテスト</value></data>
+  <data name="RawControllerHint" xml:space="preserve"><value>Windows デバイスを検出順に表示します。A = 軸、POV = ハットスイッチ。</value></data>
+  <data name="NoRawControllers" xml:space="preserve"><value>対応デバイスが見つかりません。</value></data>
+  <data name="XboxSlotWarning" xml:space="preserve"><value>XInput は最大 4 台まで対応します。5 人以上の場合は、ゲームが対応していれば DualShock 4 または Generic Joystick をお試しください。</value></data>
+  <data name="UI_11F6DC0BEFAE5081" xml:space="preserve"><value>USB マイク</value></data>
+  <data name="UI_92A92AB7C839CD6D" xml:space="preserve"><value>USB コントローラーの音声</value></data>
+  <data name="UI_5E09A0B0EBF83838" xml:space="preserve"><value>マイクを有効にする</value></data>
+  <data name="UI_362C911BC28FD1A5" xml:space="preserve"><value>オーディオ デバイスを有効にする</value></data>
+  <data name="UI_71E4D1847A5963C6" xml:space="preserve"><value>録音デバイスが無効です。コントローラーのマイク音声を転送するには有効にしてください。</value></data>
+  <data name="UI_D7D071B7C3E01045" xml:space="preserve"><value>再生デバイスが無効です。ヘッドホン使用時も触覚フィードバックには必要です。</value></data>
+  <data name="UI_EF4F63E7C8AC0CEE" xml:space="preserve"><value>コントローラーの音声には再生デバイスを有効にしてください。</value></data>
+  <data name="UI_415204E8E6B75295" xml:space="preserve"><value>触覚フィードバックには 4 チャンネルが必要です。Windows の再生形式を確認してください。</value></data>
+  <data name="UI_D5881D2211D82321" xml:space="preserve"><value>接続が切れました。再接続してください。</value></data>
+  <data name="UI_31992B88A1ACD307" xml:space="preserve"><value>デバイスがありません。コントローラーを再接続し、Windows のサウンド設定を確認してください。</value></data>
+  <data name="UI_0E6DEC93E8387B15" xml:space="preserve"><value>候補が複数あります。Windows のサウンド設定を確認してください。</value></data>
+  <data name="UI_A3CF5CC26A0F3151" xml:space="preserve"><value>Windows のサウンド設定でデバイスを確認してください。</value></data>
+  <data name="UI_2BF42CABEAC09BC4" xml:space="preserve"><value>デバイスを有効にしました。音声を再試行します。</value></data>
+  <data name="UI_B24828BE39BE7EE0" xml:space="preserve"><value>有効にできません。Windows のサウンド設定を確認してください。</value></data>
+  <data name="StickResponseDescription" xml:space="preserve"><value>スティックを中心から端まで倒したときの反応を調整します。</value></data>
+  <data name="StickOuterActionDescription" xml:space="preserve"><value>アクションと、発動に必要なスティックの傾きを設定します。</value></data>
+  <data name="StickCalibrationDescription" xml:space="preserve"><value>中心位置を手動または自動で調整して、スティックのドリフトを補正します。</value></data>
+  <data name="TouchpadMouseMovementDescription" xml:space="preserve"><value>タッチパッドのポインター速度、タップ、スクロールを調整します。</value></data>
+  <data name="TouchpadButtonActivationDescription" xml:space="preserve"><value>タッチパッドのクリック時、指で触れたとき、指を離したときのどのタイミングでアクションを開始するかを選択します。</value></data>
+  <data name="UI_0F66E58FECE6E561" xml:space="preserve"><value>HidHide で一部のコントローラーの非表示を解除できませんでした。まだ非表示の可能性があります。</value></data>
+  <data name="UI_5C39C4589B55CEE8" xml:space="preserve"><value>コントローラー {0} は接続されていますが、仮想 {1} は利用できません。</value></data>
+  <data name="UI_0649F8CF62815B2B" xml:space="preserve"><value>HidHide でコントローラー {0} を非表示にできませんでした。ゲームで入力が二重に認識される可能性があります。</value></data>
+  <data name="UI_B5D45B6B12A350B1" xml:space="preserve"><value>自動プロファイルでコントローラー {1} の「{0}」を読み込めませんでした。</value></data>
+  <data name="HighPrecisionCustomCurve" xml:space="preserve"><value>カスタム曲線の高精度処理</value></data>
+  <data name="RumbleResponse" xml:space="preserve"><value>振動の応答</value></data>
+  <data name="RumbleResponseDescription" xml:space="preserve"><value>ゲームの弱い振動を強めたり、短い衝撃を感じやすくしたりできます。すべての値をゼロにすると元の応答に戻ります。ネイティブの HD 振動やトリガー効果は変わりません。</value></data>
+  <data name="RumbleLift" xml:space="preserve"><value>弱い振動の増幅率 (%)</value></data>
+  <data name="RumbleMinimumMs" xml:space="preserve"><value>最小振動時間 (ms)</value></data>
+  <data name="RumbleFadeMs" xml:space="preserve"><value>フェードアウト (ms)</value></data>
+  <data name="RumbleResponsePreview" xml:space="preserve"><value>弱い衝撃をテスト</value></data>
+  <data name="BluetoothPlaybackTitle" xml:space="preserve"><value>DualSense の Bluetooth 遅延</value></data>
+  <data name="BluetoothPlaybackHint" xml:space="preserve"><value>数値は単位のないバッファレベルです。値を下げると音声と振動の遅延が減りますが、音が途切れることがあります。自動モードではコントローラーごとに 64 から開始し、音声のストリーミング中はゲームを一時停止しても 64 以上を維持します。音が途切れる場合は 80 をお試しください。</value></data>
+  <data name="BluetoothPlaybackAuto" xml:space="preserve"><value>自動 (推奨)</value></data>
+  <data name="BluetoothPlayback128" xml:space="preserve"><value>128 (バッファ最大)</value></data>
+  <data name="BluetoothPlayback96" xml:space="preserve"><value>96 (バッファ大)</value></data>
+  <data name="BluetoothPlayback80" xml:space="preserve"><value>80 (音が途切れる場合)</value></data>
+  <data name="BluetoothPlayback64" xml:space="preserve"><value>64 (バランス)</value></data>
+  <data name="BluetoothPlayback48" xml:space="preserve"><value>48 (低遅延)</value></data>
+  <data name="BluetoothPlayback32" xml:space="preserve"><value>32 (音が途切れることがあります)</value></data>
+  <data name="UI_4A1C91F28ED61B90" xml:space="preserve"><value>記録ツール ▾</value></data>
+  <data name="UI_CF2A2F722C8BA8AA" xml:space="preserve"><value>振動の記録を開始</value></data>
+  <data name="UI_C753E227FD329204" xml:space="preserve"><value>振動の記録を保存</value></data>
+  <data name="UI_C179563BCBDC7724" xml:space="preserve"><value>一定間隔の振動パルスを記録</value></data>
+  <data name="UI_C45960A5D7E878D6" xml:space="preserve"><value>診断データを ZIP で出力</value></data>
+  <data name="UI_6A0CC066D819E111" xml:space="preserve"><value>高度な診断</value></data>
+  <data name="UI_FD4705A30CB44582" xml:space="preserve"><value>振動</value></data>
+  <data name="UI_C4A0F4A48F694244" xml:space="preserve"><value>DualSense または DualSense Edge を 1 台接続し、DualSense または DualSense Edge のエミュレーションを選択します。記録を開始し、最大 60 秒プレイして保存します。パルステストではコントローラーを平らな面に置いてください。共有前に ZIP の内容を確認してください。</value></data>
+  <data name="VerticalAssist" xml:space="preserve"><value>上下入力補助</value></data>
+  <data name="VerticalAssistHint" xml:space="preserve"><value>上下に半分以上倒すと、わずかな左右のずれを無視します。最大まで倒したときの値はまず 20% をお試しください。0% で無効になります。</value></data>
+  <data name="StickCurveHint" xml:space="preserve"><value>スティックの反応を選びます。リニアは現在の反応を維持します。</value></data>
+  <data name="StickCustomHint" xml:space="preserve"><value>カスタムを選ぶと、4 つの値の変更やカーブエディターの使用ができます。</value></data>
+  <data name="StickPrecisionHint" xml:space="preserve"><value>カスタムを選ぶと、カーブを直接計算して精度を上げられます。</value></data>
+  <data name="StickSquareHint" xml:space="preserve"><value>斜め方向の範囲を広げます。値が高いほど円形に近づきます。</value></data>
+  <data name="StickSnapHint" xml:space="preserve"><value>スティックを離したときの跳ね返りを抑えます。中心を横切る最小距離を設定します。</value></data>
+  <data name="StickSnapTimeHint" xml:space="preserve"><value>跳ね返りを検出する時間幅をミリ秒で設定します。</value></data>
+  <data name="StickZonesHint" xml:space="preserve"><value>放射状は共通のデッドゾーンを使います。軸別では X と Y を個別に調整できます。</value></data>
+  <data name="StickDeadHint" xml:space="preserve"><value>中心付近の小さな動きを無視してドリフトを防ぎます。</value></data>
+  <data name="StickMaxZoneHint" xml:space="preserve"><value>最大出力に必要な倒し幅を設定します。</value></data>
+  <data name="StickVerticalHint" xml:space="preserve"><value>左右の動きとは別に上下の倍率を調整します。</value></data>
+  <data name="StickSensitivityHint" xml:space="preserve"><value>スティックの移動量に掛ける倍率です。1 で元のままです。</value></data>
+  <data name="StickDeltaHint" xml:space="preserve"><value>素早く外側に倒すとポインターを加速します。</value></data>
+  <data name="StickDeltaMaxHint" xml:space="preserve"><value>最大加速に必要な倒し幅を設定します。</value></data>
+  <data name="StickDeltaMinHint" xml:space="preserve"><value>加速を始める倒し幅を設定します。</value></data>
+  <data name="StickEasingHint" xml:space="preserve"><value>加速の効果が消えるまでの時間を設定します。</value></data>
+  <data name="StickMinFactorHint" xml:space="preserve"><value>加速開始時の速度倍率を設定します。</value></data>
+  <data name="StickTurnHint" xml:space="preserve"><value>ゲームのマウス感度に合わせて 1 回転分の移動量を調整します。</value></data>
+  <data name="StickFlickThresholdHint" xml:space="preserve"><value>フリックを開始する倒し幅を設定します。</value></data>
+  <data name="StickFlickTimeHint" xml:space="preserve"><value>フリックで回転する時間を設定します。</value></data>
+  <data name="StickAngleHint" xml:space="preserve"><value>回転中の小さな角度変化を無視します。</value></data>
+  <data name="GyroTiltActionsDescription" xml:space="preserve"><value>コントローラーを上下左右に傾けたときの動作を方向ごとに設定します。</value></data>
+  <data name="LogColourPalette" xml:space="preserve"><value>ログのカラーパレット</value></data>
+  <data name="LogContrastPalette" xml:space="preserve"><value>ログにはハイ コントラストの配色が適用されます</value></data>
+  <data name="LogStandardPalette" xml:space="preserve"><value>標準</value></data>
+  <data name="LogPaletteLegend" xml:space="preserve"><value>色見本は左から時刻、状態、お知らせ、注意が必要なメッセージの色です。パレットは名前と値も色分けします。「標準」では色分けせず、コピーしたテキストとログファイルもプレーンテキストのままです。</value></data>
+  <data name="ButtonPriorityTitle" xml:space="preserve"><value>ボタンの優先順位</value></data>
+  <data name="ButtonPriorityDescription" xml:space="preserve"><value>両方のボタンを押している間は、先に押した方だけが有効です。そのボタンを離すともう一方が有効になります。同時に押した場合は、下の1番目のボタンが優先されます。</value></data>
+  <data name="ButtonPriorityEnable" xml:space="preserve"><value>このプロファイルでボタンの優先順位を有効にする</value></data>
+  <data name="ButtonPriorityFirst" xml:space="preserve"><value>1番目のボタン</value></data>
+  <data name="ButtonPrioritySecond" xml:space="preserve"><value>2番目のボタン</value></data>
+  <data name="ButtonPriorityHint" xml:space="preserve"><value>物理ボタンの操作にのみ適用されます。他のボタンで実行するマクロには影響しません。</value></data>
 </root>

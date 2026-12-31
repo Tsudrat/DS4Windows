@@ -94,8 +94,20 @@
   <data name="Cancel" xml:space="preserve">
     <value>Annulla</value>
   </data>
+  <data name="CheckForUpdates" xml:space="preserve">
+    <value>Cerca aggiornamenti</value>
+  </data>
+  <data name="UpdateCheckUnavailableInLab" xml:space="preserve">
+    <value>La ricerca di aggiornamenti non è disponibile nel laboratorio portatile dei controller.</value>
+  </data>
   <data name="CheckUpdateNow" xml:space="preserve">
     <value>Controlla Aggiornamenti Ora</value>
+  </data>
+  <data name="ReopenAfterUpdateLabel" xml:space="preserve">
+    <value>Riapri automaticamente DS4Windows dopo un aggiornamento</value>
+  </data>
+  <data name="ReopenAfterUpdateDescription" xml:space="preserve">
+    <value>Riapre DS4Windows dopo un aggiornamento riuscito dall’app, se non è necessario riavviare Windows.</value>
   </data>
   <data name="CheckUpdateStartup" xml:space="preserve">
     <value>Controlla Aggiornamenti di DS4Windows all'Avvio</value>
@@ -376,7 +388,7 @@ Le modifiche a questa opzione hanno effetto al momento della connessione del gam
     <value>Calibrazione del mondo reale</value>
   </data>
   <data name="ViGEmPluginFailure" xml:space="preserve">
-    <value>Il controller virtuale non è stato in grado di avviare (errore {0}). Aprire Impostazioni &gt; Controller e selezionare Install / Repair VIIPER.</value>
+    <value>Impossibile avviare il controller virtuale (errore {0}). Apri Opzioni &gt; Componenti e seleziona «Installazione / Riparazione VIIPER». Consulta il registro per i dettagli.</value>
   </data>
   <data name="CRC32Fail" xml:space="preserve">
     <value>I controlli di integrità dei dati non hanno funzionato per i dispositivi wireless.</value>
@@ -598,10 +610,13 @@ Le modifiche a questa opzione hanno effetto al momento della connessione del gam
     <value>Supporto per controller Switch Pro</value>
   </data>
   <data name="Copycat" xml:space="preserve">
-    <value>copia</value>
+    <value>Compatibilità con DS4 di terze parti</value>
+  </data>
+  <data name="CopycatHint" xml:space="preserve">
+    <value>Prova questa opzione se la vibrazione o la barra luminosa di un DS4 di terze parti non funziona. Lasciala disattivata sui controller Sony.</value>
   </data>
   <data name="CopycatTip" xml:space="preserve">
-    <value>Cambiare alcune bandiere usate per un controller DS4 non Sony. potrebbe risolvere il rumble e il supporto della lightbar per alcuni cloni DS4 di terze parti</value>
+    <value>Copycat cambia il modo in cui questo controller riceve gli effetti tramite USB e Bluetooth. Disattiva l’audio Bluetooth e i comandi di lampeggio della barra luminosa.</value>
   </data>
   <data name="Dark" xml:space="preserve">
     <value>Scuro</value>
@@ -745,7 +760,7 @@ Le modifiche a questa opzione hanno effetto al momento della connessione del gam
     <value>Zona anti-morte</value>
   </data>
   <data name="Axial" xml:space="preserve">
-    <value>Axiale</value>
+    <value>Assiale</value>
   </data>
   <data name="AxisConfig" xml:space="preserve">
     <value>Axis Config</value>
@@ -778,7 +793,7 @@ Le modifiche a questa opzione hanno effetto al momento della connessione del gam
     <value>Flicks Stick</value>
   </data>
   <data name="Linear" xml:space="preserve">
-    <value>lineare</value>
+    <value>Lineare</value>
   </data>
   <data name="MaxOutput" xml:space="preserve">
     <value>Max Produzione</value>
@@ -799,7 +814,7 @@ Le modifiche a questa opzione hanno effetto al momento della connessione del gam
     <value>Quadrato</value>
   </data>
   <data name="Radial" xml:space="preserve">
-    <value>radiale</value>
+    <value>Radiale</value>
   </data>
   <data name="Sensitivity" xml:space="preserve">
     <value>Sensibilità</value>
@@ -823,7 +838,7 @@ Le modifiche a questa opzione hanno effetto al momento della connessione del gam
     <value>TouchPad</value>
   </data>
   <data name="ViGEm117MinNeeded" xml:space="preserve">
-    <value>Richiede le versioni VIIPER e USB/IP supportate. aprire Impostazioni &gt; Controllori e selezionare Installare / Riparare VIIPER.</value>
+    <value>Sono necessarie versioni supportate di VIIPER e USB/IP. Apri Opzioni &gt; Componenti e seleziona «Installazione / Riparazione VIIPER».</value>
   </data>
   <data name="AbsoluteMouse" xml:space="preserve">
     <value>Il mouse assoluto</value>
@@ -1176,6 +1191,30 @@ Le modifiche a questa opzione hanno effetto al momento della connessione del gam
   <data name="ProgramFolder" xml:space="preserve">
     <value>Programma di Folder</value>
   </data>
+  <data name="SaveWhere.ChooseTitle" xml:space="preserve">
+    <value>Scegli dove salvare i dati</value>
+  </data>
+  <data name="SaveWhere.AccountHelp" xml:space="preserve">
+    <value>Salva i profili e le impostazioni per questo account Windows.</value>
+  </data>
+  <data name="SaveWhere.PortableHelp" xml:space="preserve">
+    <value>Salva i profili e le impostazioni nella cartella di DS4Windows per usare il programma in modalità portatile.</value>
+  </data>
+  <data name="SaveWhere.ExistingHelp" xml:space="preserve">
+    <value>Entrambe le cartelle contengono impostazioni. Scegli quale usare. L’altra cartella rimarrà invariata.</value>
+  </data>
+  <data name="SaveWhere.ChangeLater" xml:space="preserve">
+    <value>Puoi cambiare la posizione in seguito in Profili → Impostazioni e profili.</value>
+  </data>
+  <data name="SaveWhere.Recommended" xml:space="preserve">
+    <value>Consigliato</value>
+  </data>
+  <data name="SaveWhere.ProgramFolder" xml:space="preserve">
+    <value>Cartella del programma</value>
+  </data>
+  <data name="SaveWhere.NotWritable" xml:space="preserve">
+    <value>DS4Windows non può salvare file in questa cartella.</value>
+  </data>
   <data name="SaveWhere.AppDataDescText" xml:space="preserve">
     <value>Per coloro che preferiscono un'installazione regolare. Impostazioni salvate a %appdata%\DS4Windows</value>
   </data>
@@ -1318,7 +1357,7 @@ Le modifiche a questa opzione hanno effetto al momento della connessione del gam
     <value>OK</value>
   </data>
   <data name="Custom" xml:space="preserve">
-    <value>Costumi</value>
+    <value>Personalizzata</value>
   </data>
   <data name="ControllerSupportMoonlight" xml:space="preserve">
     <value>Supporto per controller virtuali</value>
@@ -4151,6 +4190,9 @@ Il backup: </value>
   <data name="UI_9255B99DDB12B222" xml:space="preserve">
     <value>L'installazione di VIIPER richiede attenzione</value>
   </data>
+  <data name="UI_C7C2354F61B694E6" xml:space="preserve">
+    <value>Aumenta il volume dell’altoparlante in Editor profilo &gt; Avanzate &gt; Audio.</value>
+  </data>
   <data name="UI_92C0B64C3A3D57A0" xml:space="preserve">
     <value>L'altoparlante del controller è immutato o il suo volume è zero. Controlla Profile Editor &gt; Advanced &gt; Audio e il pulsante mute del controller.</value>
   </data>
@@ -6752,6 +6794,12 @@ Il backup: </value>
   <data name="UI_BC72FF3C85FBD0E8" xml:space="preserve"><value>Scegli colore</value></data>
   <data name="UI_F417EC0D05827EEA" xml:space="preserve"><value>Le modifiche vengono mostrate subito.</value></data>
   <data name="UI_E4DB9A5AD7E50B2E" xml:space="preserve"><value>Ingresso e uscita X/Y in tempo reale.</value></data>
+  <data name="SkipDelayedControllerMediaLabel" xml:space="preserve">
+    <value>Salta l’audio e il feedback aptico in ritardo del controller</value>
+  </data>
+  <data name="SkipDelayedControllerMediaDescription" xml:space="preserve">
+    <value>Dopo un blocco, salta l’audio dell’altoparlante e il feedback aptico a forma d’onda arrivati in ritardo. Disattiva l’opzione per ripristinare il comportamento di riproduzione precedente. Arresta e riavvia il servizio dei controller per applicare la modifica.</value>
+  </data>
   <data name="GameBarBluetoothInputRecoveryLabel" xml:space="preserve">
     <value>Mantenere attivo l’input del controller Bluetooth in Game Bar</value>
   </data>
@@ -6787,6 +6835,11 @@ Il backup: </value>
   <data name="UI_6FF14A035524A4A2" xml:space="preserve"><value>Usa l’input di Windows</value></data>
   <data name="UI_A7B3C719D03BDBC3" xml:space="preserve"><value>Gestisci driver condivisi…</value></data>
   <data name="UI_4246DC6CCF612AED" xml:space="preserve"><value>Copia diagnostica dei componenti</value></data>
+  <data name="GyroDualSensePassthroughTitle" xml:space="preserve"><value>Passaggio diretto DualSense</value></data>
+  <data name="Ds3MotionSmoothing" xml:space="preserve"><value>Smussamento del movimento</value></data>
+  <data name="Ds3MotionSmoothingHelp" xml:space="preserve"><value>Valori alti stabilizzano la mira. Valori bassi velocizzano la risposta. Imposta 0 per disattivare lo smussamento.</value></data>
+  <data name="Ds3AdaptiveSmoothing" xml:space="preserve"><value>Riduci lo smussamento nei movimenti rapidi</value></data>
+  <data name="Ds3MotionDescription" xml:space="preserve"><value>Usa l’accelerometro del DualShock 3 per mirare in modo fluido inclinando il controller verso l’alto, il basso o i lati.</value></data>
   <data name="DualSenseGyroDeadband" xml:space="preserve">
     <value>Zona morta del giroscopio</value>
   </data>
@@ -6961,16 +7014,34 @@ Il backup: </value>
   <data name="UI_28921D73B39580D4" xml:space="preserve"><value>Inizializzazione di {0}…</value></data>
   <data name="UI_4CB49E4CD89811DC" xml:space="preserve"><value>DS4Windows è arrestato</value></data>
   <data name="UI_3C152BCB8ECD152E" xml:space="preserve"><value>Seleziona «{0}» in basso a destra per usare i tuoi controller tramite DS4Windows.</value></data>
+  <data name="Switch2BluetoothDiscovery" xml:space="preserve">
+    <value>Ricerca di Switch 2 tramite Bluetooth</value>
+  </data>
+  <data name="Switch2BluetoothDiscoveryTip" xml:space="preserve">
+    <value>Cerca controller Switch 2 Pro, Joy-Con 2 e GameCube. Arresta e avvia DS4Windows per applicare la modifica.</value>
+  </data>
+  <data name="UI_3292E2870861036F" xml:space="preserve">
+    <value>La ricerca di Switch 2 tramite Bluetooth è disattivata nelle opzioni dispositivo.</value>
+  </data>
+  <data name="UI_EDAFEC601CE0FDBD" xml:space="preserve">
+    <value>Il Bluetooth è disattivato. Attivalo per iniziare la ricerca.</value>
+  </data>
   <data name="ControllerSupportGameCube" xml:space="preserve">
     <value>Supporto controller GameCube</value>
   </data>
   <data name="EdgeControllerRearView" xml:space="preserve">
     <value>Vista posteriore</value>
   </data>
+  <data name="MappingEditHint" xml:space="preserve">
+    <value>Fai doppio clic su una mappatura per modificarne l’azione.</value>
+  </data>
   <data name="EditInControllerMappingList" xml:space="preserve">
     <value>Modifica nell’elenco</value>
   </data>
   <data name="OverviewForwardControllerMicrophone" xml:space="preserve"><value>Inoltra il microfono del controller a Windows</value></data>
+  <data name="ControllerMicrophoneForwarding" xml:space="preserve"><value>DS4Windows sta inoltrando a Windows l’audio del microfono di questo controller.</value></data>
+  <data name="ControllerMicrophoneEnabledIdle" xml:space="preserve"><value>L’inoltro dell’audio del microfono del controller è abilitato, ma al momento non è attivo.</value></data>
+  <data name="ControllerSpeakerStreaming" xml:space="preserve"><value>Lo streaming audio al controller è attivato.</value></data>
   <data name="OverviewVirtualMicrophoneOpen" xml:space="preserve"><value>Il punto finale del microfono DS4Windows è aperto in Windows.</value></data>
   <data name="OverviewDirectUsbMicrophoneHelp" xml:space="preserve"><value>Per l'uso diretto USB, selezionare il microfono fisico DualSense sotto Ingresso nelle impostazioni del suono Windows.</value></data>
   <data name="OverviewDirectUsbSpeakerHelp" xml:space="preserve"><value>Windows utilizza quattro canali per l'audio USB DualSense. I canali anteriori portano il suono e i canali posteriori portano l'aptico nativo.</value></data>
@@ -7143,7 +7214,7 @@ Il backup: </value>
   <data name="DriverSetupConnectHeading" xml:space="preserve"><value>Collega un controller</value></data>
   <data name="DriverSetupUsbHelp" xml:space="preserve"><value>Per il collegamento USB usa un cavo dati. Se il controller non compare, verifica che il suo tipo sia abilitato nelle opzioni dispositivo.</value></data>
   <data name="DriverSetupBluetoothHelp" xml:space="preserve"><value>Per il Bluetooth, metti il controller in modalità di associazione e apri le impostazioni Bluetooth di Windows. Alcuni controller Nintendo si associano tramite DS4Windows. Consulta la guida introduttiva per le istruzioni relative al tuo modello.</value></data>
-  <data name="DriverSetupPausedHelp" xml:space="preserve"><value>Apri Impostazioni → Componenti per vedere come proseguire con il ripristino di USB/IP.</value></data>
+  <data name="DriverSetupPausedHelp" xml:space="preserve"><value>Apri Opzioni → Componenti per vedere come proseguire con il ripristino di USB/IP.</value></data>
   <data name="DriverSetupInstallHidHide" xml:space="preserve"><value>Installa HidHide</value></data>
   <data name="DriverSetupInstallFakerInput" xml:space="preserve"><value>Installa FakerInput</value></data>
   <data name="UI_F8B32F4E92BD84CE" xml:space="preserve"><value>Installato</value></data>
@@ -7160,4 +7231,154 @@ Il backup: </value>
   <data name="ProfileAudioBluetoothProcessing" xml:space="preserve"><value>Elaborazione dell’altoparlante Bluetooth</value></data>
   <data name="ProfileAudioLegacyMicRouting" xml:space="preserve"><value>Instradamento legacy del microfono</value></data>
   <data name="ProfileAudioMuteTargetsHelp" xml:space="preserve"><value>Il LED di disattivazione si accende mentre le sorgenti audio selezionate sono disattivate.</value></data>
+  <data name="UI_9F4A106271AA19E1" xml:space="preserve"><value>Non rilevato</value></data>
+  <data name="UI_E159B06187D369A0" xml:space="preserve"><value>In pausa</value></data>
+  <data name="DeviceOptionsNoAdditionalSettings" xml:space="preserve"><value>Questo controller non ha opzioni specifiche.</value></data>
+  <data name="OverviewCardLayout" xml:space="preserve"><value>Disposizione delle schede</value></data>
+  <data name="OverviewVariableColumns" xml:space="preserve"><value>Variabile</value></data>
+  <data name="OverviewOneColumn" xml:space="preserve"><value>1 colonna</value></data>
+  <data name="OverviewTwoColumns" xml:space="preserve"><value>2 colonne</value></data>
+  <data name="OverviewReorderCards" xml:space="preserve"><value>Riordina schede</value></data>
+  <data name="OverviewLeftColumn" xml:space="preserve"><value>Colonna sinistra</value></data>
+  <data name="OverviewRightColumn" xml:space="preserve"><value>Colonna destra</value></data>
+  <data name="OverviewLockCardPositions" xml:space="preserve"><value>Blocca le posizioni delle schede</value></data>
+  <data name="OverviewDragToMoveCard" xml:space="preserve"><value>Trascina per spostare la scheda</value></data>
+  <data name="ReadingsSensorGuide" xml:space="preserve"><value>I quadrati indicano l’accelerazione in ingresso e gli anelli l’uscita X/Z. Il giroscopio e l’asse Y mostrano solo l’ingresso.</value></data>
+  <data name="ReadingsMarkerGuide" xml:space="preserve"><value>Il quadrato colorato indica l’ingresso e quello grigio l’uscita del profilo. Il rosso indica le zone morte e la deriva.</value></data>
+  <data name="ReadingsMotionComparison" xml:space="preserve"><value>Ingresso X/Z e uscita del profilo</value></data>
+  <data name="ReadingsPressureUnavailable" xml:space="preserve"><value>Collega un DualShock 3 in modalità SXS per vedere la pressione sui tasti.</value></data>
+  <data name="ProfileCompare" xml:space="preserve"><value>Confronta</value></data>
+  <data name="ProfileCompareTitle" xml:space="preserve"><value>Confronta profili</value></data>
+  <data name="ProfileNewTip" xml:space="preserve"><value>Crea un profilo</value></data>
+  <data name="ProfileEditTip" xml:space="preserve"><value>Modifica il profilo selezionato</value></data>
+  <data name="ProfileDuplicateTip" xml:space="preserve"><value>Copia il profilo selezionato</value></data>
+  <data name="ProfileRenameTip" xml:space="preserve"><value>Rinomina il profilo selezionato</value></data>
+  <data name="ProfileDeleteTip" xml:space="preserve"><value>Elimina il profilo selezionato</value></data>
+  <data name="ProfileFactory" xml:space="preserve"><value>Impostazioni di fabbrica</value></data>
+  <data name="ProfileOnlyChanges" xml:space="preserve"><value>Mostra solo differenze</value></data>
+  <data name="ProfileFindDuplicates" xml:space="preserve"><value>Trova duplicati</value></data>
+  <data name="ProfileCopyChanges" xml:space="preserve"><value>Copia differenze</value></data>
+  <data name="ProfileSwap" xml:space="preserve"><value>Scambia profili</value></data>
+  <data name="ProfileChanges" xml:space="preserve"><value>Differenze</value></data>
+  <data name="ProfileIdentical" xml:space="preserve"><value>Impostazioni identiche</value></data>
+  <data name="ProfileNoDuplicates" xml:space="preserve"><value>Nessun duplicato trovato</value></data>
+  <data name="ProfileSkipped" xml:space="preserve"><value>Confronto non riuscito</value></data>
+  <data name="ProfileCopied" xml:space="preserve"><value>Copiato</value></data>
+  <data name="ProfileCopyError" xml:space="preserve"><value>Copia non riuscita. Riprova.</value></data>
+  <data name="ProfileUsedBy" xml:space="preserve"><value>Usato da</value></data>
+  <data name="ProfileSwipe" xml:space="preserve"><value>Cambio con scorrimento</value></data>
+  <data name="UI_E0E65867AB32568D" xml:space="preserve"><value>Tutte le azioni sono già installate. Nessuna modifica effettuata.</value></data>
+  <data name="UI_1AB4BD3B2B811933" xml:space="preserve"><value>Importare {0} nuove azioni? I profili che riportano questi nomi possono eseguirle subito, inclusi macro e programmi. Importa solo file affidabili.</value></data>
+  <data name="UI_3F4567616D887486" xml:space="preserve"><value>Le azioni esistenti conservano le assegnazioni. Controlla e seleziona manualmente le copie rinominate.</value></data>
+  <data name="Migrate" xml:space="preserve"><value>Migra</value></data>
+  <data name="MigrationTitle" xml:space="preserve"><value>Migra da DS4Windows</value></data>
+  <data name="MigrationHint" xml:space="preserve"><value>Scegli la vecchia cartella dati contenente Profiles e Actions.xml. I profili in conflitto verranno rinominati.</value></data>
+  <data name="MigrationLinks" xml:space="preserve"><value>Profili associati ai controller</value></data>
+  <data name="MigrationDevices" xml:space="preserve"><value>Impostazioni controller</value></data>
+  <data name="MigrationPreferences" xml:space="preserve"><value>Finestra e notifiche</value></data>
+  <data name="MigrationPreview" xml:space="preserve"><value>Anteprima</value></data>
+  <data name="MigrationSame" xml:space="preserve"><value>Scegli un’altra cartella dati.</value></data>
+  <data name="MigrationSkipped" xml:space="preserve"><value>Ignorato</value></data>
+  <data name="MigrationKept" xml:space="preserve"><value>Mantenuto</value></data>
+  <data name="MigrationAdd" xml:space="preserve"><value>Aggiungi</value></data>
+  <data name="MigrationMissing" xml:space="preserve"><value>Azioni mancanti</value></data>
+  <data name="MigrationReview" xml:space="preserve"><value>Verifica</value></data>
+  <data name="MigrationUnavailable" xml:space="preserve"><value>Programma non disponibile</value></data>
+  <data name="MigrationConflict" xml:space="preserve"><value>Controlla i file e aggiorna l’anteprima.</value></data>
+  <data name="MigrationEmpty" xml:space="preserve"><value>Nulla da importare</value></data>
+  <data name="MigrationTrust" xml:space="preserve"><value>Importa solo file attendibili. I profili possono eseguire subito macro e programmi.</value></data>
+  <data name="MigrationDone" xml:space="preserve"><value>Migrazione completata. Cartella di backup</value></data>
+  <data name="ShowEnabledOnly" xml:space="preserve"><value>Mostra solo le azioni attive</value></data>
+  <data name="NoEnabledActions" xml:space="preserve"><value>Nessuna azione è attiva per questo profilo.</value></data>
+  <data name="EnableLightbarBatteryAlert" xml:space="preserve"><value>Attiva avviso batteria</value></data>
+  <data name="MultiplayerTitle" xml:space="preserve"><value>Multigiocatore locale</value></data>
+  <data name="RouteBySlot" xml:space="preserve"><value>Scegli le uscite per slot di ingresso</value></data>
+  <data name="MultiplayerHint" xml:space="preserve"><value>Arresta e avvia DS4Windows per applicare. I profili salvati e le uscite disabilitate restano invariati.</value></data>
+  <data name="FirstFourSlots" xml:space="preserve"><value>Slot di ingresso 1–4</value></data>
+  <data name="LastFourSlots" xml:space="preserve"><value>Slot di ingresso 5–8</value></data>
+  <data name="UseProfileOutput" xml:space="preserve"><value>Usa impostazione del profilo</value></data>
+  <data name="ControllerTester" xml:space="preserve"><value>Test dei controller</value></data>
+  <data name="RawControllerHint" xml:space="preserve"><value>Dispositivi Windows in ordine di rilevamento. A = asse, POV = croce direzionale.</value></data>
+  <data name="NoRawControllers" xml:space="preserve"><value>Nessun dispositivo compatibile rilevato.</value></data>
+  <data name="XboxSlotWarning" xml:space="preserve"><value>XInput supporta quattro controller. Per altri giocatori prova DualShock 4 o Generic Joystick se il gioco lo consente.</value></data>
+  <data name="UI_11F6DC0BEFAE5081" xml:space="preserve"><value>Microfono USB</value></data>
+  <data name="UI_92A92AB7C839CD6D" xml:space="preserve"><value>Audio controller USB</value></data>
+  <data name="UI_5E09A0B0EBF83838" xml:space="preserve"><value>Attiva microfono</value></data>
+  <data name="UI_362C911BC28FD1A5" xml:space="preserve"><value>Attiva dispositivo audio</value></data>
+  <data name="UI_71E4D1847A5963C6" xml:space="preserve"><value>Registrazione disattivata. Attivala per inoltrare il microfono del controller.</value></data>
+  <data name="UI_D7D071B7C3E01045" xml:space="preserve"><value>Riproduzione disattivata. Il feedback aptico la richiede anche con le cuffie.</value></data>
+  <data name="UI_EF4F63E7C8AC0CEE" xml:space="preserve"><value>Riproduzione disattivata. Attivala per l’audio del controller.</value></data>
+  <data name="UI_415204E8E6B75295" xml:space="preserve"><value>Il feedback aptico richiede quattro canali. Controlla il formato audio di Windows.</value></data>
+  <data name="UI_D5881D2211D82321" xml:space="preserve"><value>Dispositivo disconnesso. Ricollegalo.</value></data>
+  <data name="UI_31992B88A1ACD307" xml:space="preserve"><value>Dispositivo mancante. Ricollega il controller e controlla l’audio di Windows.</value></data>
+  <data name="UI_0E6DEC93E8387B15" xml:space="preserve"><value>Più dispositivi corrispondenti. Controlla l’audio di Windows.</value></data>
+  <data name="UI_A3CF5CC26A0F3151" xml:space="preserve"><value>Verifica il dispositivo nelle impostazioni audio di Windows.</value></data>
+  <data name="UI_2BF42CABEAC09BC4" xml:space="preserve"><value>Dispositivo attivato. Nuovo tentativo audio.</value></data>
+  <data name="UI_B24828BE39BE7EE0" xml:space="preserve"><value>Attivazione non riuscita. Controlla l’audio di Windows.</value></data>
+  <data name="StickResponseDescription" xml:space="preserve"><value>Regola la risposta della levetta quando la sposti dal centro verso il bordo.</value></data>
+  <data name="StickOuterActionDescription" xml:space="preserve"><value>Scegli un’azione e quanto spostare la levetta per attivarla.</value></data>
+  <data name="StickCalibrationDescription" xml:space="preserve"><value>Correggi la deriva della levetta regolando il centro manualmente o automaticamente.</value></data>
+  <data name="TouchpadMouseMovementDescription" xml:space="preserve"><value>Regola la velocità del puntatore, i tocchi e lo scorrimento sul touchpad.</value></data>
+  <data name="TouchpadButtonActivationDescription" xml:space="preserve"><value>Scegli se attivare l’azione quando fai clic, tocchi il touchpad o sollevi il dito.</value></data>
+  <data name="UI_0F66E58FECE6E561" xml:space="preserve"><value>HidHide non ha potuto rilasciare tutti i controller. Alcuni potrebbero essere ancora nascosti.</value></data>
+  <data name="UI_5C39C4589B55CEE8" xml:space="preserve"><value>Il controller {0} è connesso, ma il dispositivo virtuale {1} non è disponibile.</value></data>
+  <data name="UI_0649F8CF62815B2B" xml:space="preserve"><value>HidHide non ha potuto nascondere il controller {0}. I giochi potrebbero ricevere input doppi.</value></data>
+  <data name="UI_B5D45B6B12A350B1" xml:space="preserve"><value>I profili automatici non hanno potuto caricare «{0}» per il controller {1}.</value></data>
+  <data name="HighPrecisionCustomCurve" xml:space="preserve"><value>Alta precisione per le curve personalizzate</value></data>
+  <data name="RumbleResponse" xml:space="preserve"><value>Risposta della vibrazione</value></data>
+  <data name="RumbleResponseDescription" xml:space="preserve"><value>Amplifica le vibrazioni deboli del gioco o rendi più percepibili i colpi brevi. Azzera tutti i valori per ripristinare la risposta originale. Il feedback aptico HD nativo e gli effetti dei grilletti restano invariati.</value></data>
+  <data name="RumbleLift" xml:space="preserve"><value>Amplificazione effetti deboli (%)</value></data>
+  <data name="RumbleMinimumMs" xml:space="preserve"><value>Impulso minimo (ms)</value></data>
+  <data name="RumbleFadeMs" xml:space="preserve"><value>Dissolvenza (ms)</value></data>
+  <data name="RumbleResponsePreview" xml:space="preserve"><value>Prova un colpo debole</value></data>
+  <data name="BluetoothPlaybackTitle" xml:space="preserve"><value>Latenza Bluetooth DualSense</value></data>
+  <data name="BluetoothPlaybackHint" xml:space="preserve"><value>Questi numeri indicano livelli di buffer senza unità di misura. I livelli più bassi riducono il ritardo dell’audio e della vibrazione, ma possono causare interruzioni. La modalità Auto parte da 64 per ogni controller e mantiene il livello a 64 o più durante lo streaming audio, anche con il gioco in pausa. Se l’audio salta, prova 80.</value></data>
+  <data name="BluetoothPlaybackAuto" xml:space="preserve"><value>Auto (consigliato)</value></data>
+  <data name="BluetoothPlayback128" xml:space="preserve"><value>128 (Buffer massimo)</value></data>
+  <data name="BluetoothPlayback96" xml:space="preserve"><value>96 (Buffer più ampio)</value></data>
+  <data name="BluetoothPlayback80" xml:space="preserve"><value>80 (Se l’audio salta)</value></data>
+  <data name="BluetoothPlayback64" xml:space="preserve"><value>64 (Bilanciato)</value></data>
+  <data name="BluetoothPlayback48" xml:space="preserve"><value>48 (Bassa latenza)</value></data>
+  <data name="BluetoothPlayback32" xml:space="preserve"><value>32 (L’audio può saltare)</value></data>
+  <data name="UI_4A1C91F28ED61B90" xml:space="preserve"><value>Strumenti di acquisizione ▾</value></data>
+  <data name="UI_CF2A2F722C8BA8AA" xml:space="preserve"><value>Avvia acquisizione aptica</value></data>
+  <data name="UI_C753E227FD329204" xml:space="preserve"><value>Salva acquisizione aptica</value></data>
+  <data name="UI_C179563BCBDC7724" xml:space="preserve"><value>Registra impulsi di vibrazione temporizzati</value></data>
+  <data name="UI_C45960A5D7E878D6" xml:space="preserve"><value>Esporta diagnostica in ZIP</value></data>
+  <data name="UI_6A0CC066D819E111" xml:space="preserve"><value>Diagnostica avanzata</value></data>
+  <data name="UI_FD4705A30CB44582" xml:space="preserve"><value>Feedback aptico</value></data>
+  <data name="UI_C4A0F4A48F694244" xml:space="preserve"><value>Collega un solo DualSense o DualSense Edge e scegli l’emulazione DualSense o DualSense Edge. Avvia l’acquisizione, gioca per un massimo di 60 secondi e salva. Per il test degli impulsi, appoggia il controller su una superficie piana. Controlla lo ZIP prima di condividerlo.</value></data>
+  <data name="VerticalAssist" xml:space="preserve"><value>Aiuto verticale</value></data>
+  <data name="VerticalAssistHint" xml:space="preserve"><value>Oltre metà corsa verso l’alto o il basso, ignora i piccoli spostamenti laterali. Prova il 20% a fine corsa. Lo 0% disattiva l’aiuto.</value></data>
+  <data name="StickCurveHint" xml:space="preserve"><value>Scegli la risposta della levetta. Lineare mantiene quella attuale.</value></data>
+  <data name="StickCustomHint" xml:space="preserve"><value>Scegli Personalizzata per modificare i quattro valori o aprire l’editor della curva.</value></data>
+  <data name="StickPrecisionHint" xml:space="preserve"><value>Scegli Personalizzata per calcolare direttamente la curva con maggiore precisione.</value></data>
+  <data name="StickSquareHint" xml:space="preserve"><value>Estendi la portata diagonale. Valori alti mantengono una forma più circolare.</value></data>
+  <data name="StickSnapHint" xml:space="preserve"><value>Filtra i rimbalzi al rilascio. Imposta la distanza minima attraverso il centro.</value></data>
+  <data name="StickSnapTimeHint" xml:space="preserve"><value>Imposta l’intervallo di rilevamento dei rimbalzi in millisecondi.</value></data>
+  <data name="StickZonesHint" xml:space="preserve"><value>Radiale usa una zona morta comune. Assiale permette di regolare X e Y separatamente.</value></data>
+  <data name="StickDeadHint" xml:space="preserve"><value>Ignora i piccoli movimenti vicino al centro per evitare la deriva.</value></data>
+  <data name="StickMaxZoneHint" xml:space="preserve"><value>Imposta la corsa necessaria per l’uscita massima.</value></data>
+  <data name="StickVerticalHint" xml:space="preserve"><value>Regola il movimento verticale indipendentemente da quello orizzontale.</value></data>
+  <data name="StickSensitivityHint" xml:space="preserve"><value>Moltiplica il movimento della levetta. Il valore 1 lo lascia invariato.</value></data>
+  <data name="StickDeltaHint" xml:space="preserve"><value>Accelera il puntatore quando allontani rapidamente la levetta dal centro.</value></data>
+  <data name="StickDeltaMaxHint" xml:space="preserve"><value>Imposta la corsa per l’accelerazione massima.</value></data>
+  <data name="StickDeltaMinHint" xml:space="preserve"><value>Imposta la corsa che attiva l’accelerazione.</value></data>
+  <data name="StickEasingHint" xml:space="preserve"><value>Imposta la durata della decelerazione.</value></data>
+  <data name="StickMinFactorHint" xml:space="preserve"><value>Imposta il moltiplicatore di velocità iniziale.</value></data>
+  <data name="StickTurnHint" xml:space="preserve"><value>Adatta un giro completo alla sensibilità del mouse nel gioco.</value></data>
+  <data name="StickFlickThresholdHint" xml:space="preserve"><value>Imposta la corsa per avviare una rotazione rapida.</value></data>
+  <data name="StickFlickTimeHint" xml:space="preserve"><value>Imposta la durata della rotazione rapida.</value></data>
+  <data name="StickAngleHint" xml:space="preserve"><value>Ignora piccole variazioni di angolo durante la rotazione.</value></data>
+  <data name="GyroTiltActionsDescription" xml:space="preserve"><value>Scegli cosa succede quando inclini il controller verso l’alto, il basso, a sinistra o a destra.</value></data>
+  <data name="LogColourPalette" xml:space="preserve"><value>Tavolozza del registro</value></data>
+  <data name="LogContrastPalette" xml:space="preserve"><value>Il registro usa i colori a contrasto elevato</value></data>
+  <data name="LogStandardPalette" xml:space="preserve"><value>Standard</value></data>
+  <data name="LogPaletteLegend" xml:space="preserve"><value>I campioni mostrano i colori di ora, stato, avvisi e messaggi importanti. Le palette evidenziano anche nomi e valori. La modalità Standard, il testo copiato e i file di registro non usano evidenziazioni.</value></data>
+  <data name="ButtonPriorityTitle" xml:space="preserve"><value>Priorità dei pulsanti</value></data>
+  <data name="ButtonPriorityDescription" xml:space="preserve"><value>Se tieni premuti entrambi i pulsanti, è attivo solo quello premuto per primo. Rilascialo per usare l’altro. Se li premi insieme, ha la precedenza il primo pulsante qui sotto.</value></data>
+  <data name="ButtonPriorityEnable" xml:space="preserve"><value>Attiva la priorità dei pulsanti per questo profilo</value></data>
+  <data name="ButtonPriorityFirst" xml:space="preserve"><value>Primo pulsante</value></data>
+  <data name="ButtonPrioritySecond" xml:space="preserve"><value>Secondo pulsante</value></data>
+  <data name="ButtonPriorityHint" xml:space="preserve"><value>Vale solo per le pressioni fisiche. Le macro attivate da altri pulsanti restano invariate.</value></data>
 </root>

@@ -35,6 +35,36 @@ using Switch2CemuhookYawPolicy =
 
 namespace DS4WinWPF.DS4Control.DTOXml
 {
+    public sealed class ButtonPriorityDTO
+    {
+        [XmlAttribute] public string Enabled { get; set; }
+        [XmlAttribute] public string First { get; set; }
+        [XmlAttribute] public string Second { get; set; }
+
+        internal static ButtonPriorityDTO FromSettings(ButtonPrioritySettings settings)
+        {
+            // Preserve a disabled custom pair without adding a node to unchanged profiles.
+            if (!settings.IsValid || settings == new ButtonPrioritySettings()) return null;
+            return new ButtonPriorityDTO
+            {
+                Enabled = XmlConvert.ToString(settings.Enabled),
+                First = settings.First.ToString(),
+                Second = settings.Second.ToString(),
+            };
+        }
+
+        internal static ButtonPrioritySettings Parse(string enabled, string first, string second)
+        {
+            // Only accept exact physical control names. Enum.TryParse alone accepts
+            // numeric indices and comma-separated names that can alias another button.
+            if (!Enum.TryParse(first, out DS4Controls a) || a.ToString() != first ||
+                !Enum.TryParse(second, out DS4Controls b) || b.ToString() != second)
+                return new ButtonPrioritySettings();
+            var pair = new ButtonPrioritySettings(bool.TryParse(enabled, out bool on) && on, a, b);
+            return pair.IsValid ? pair : new ButtonPrioritySettings();
+        }
+    }
+
     public sealed class ButtonDebounceDTO
     {
         [XmlAttribute("Button")]
@@ -492,6 +522,9 @@ namespace DS4WinWPF.DS4Control.DTOXml
             get; set;
         }
 
+        [XmlElement("ButtonPriority")]
+        public ButtonPriorityDTO ButtonPriority { get; set; }
+
         [XmlArray("ButtonDebounceOverrides")]
         [XmlArrayItem("Override")]
         public List<ButtonDebounceDTO> ButtonDebounceOverrides { get; set; }
@@ -875,6 +908,23 @@ namespace DS4WinWPF.DS4Control.DTOXml
             get; set;
         }
 
+        private int ds3MotionSmoothingMs = DS3PitchRollEstimator.DefaultSmoothingMs;
+        public int Ds3MotionSmoothingMs
+        {
+            get => ds3MotionSmoothingMs;
+            set => ds3MotionSmoothingMs = Math.Clamp(value, 0, DS3PitchRollEstimator.MaxSmoothingMs);
+        }
+
+        public bool Ds3AdaptiveSmoothing { get; set; } = true;
+
+        public bool LSHighPrecisionCustomCurve { get; set; }
+        public bool RSHighPrecisionCustomCurve { get; set; }
+        public int LSVerticalAssist { get; set; }
+        public int RSVerticalAssist { get; set; }
+        public int RumbleLift { get; set; }
+        public int RumbleMinimumMs { get; set; }
+        public int RumbleFadeMs { get; set; }
+
         [XmlElement("RumbleBoost")]
         public byte RumbleBoost
         {
@@ -920,6 +970,10 @@ namespace DS4WinWPF.DS4Control.DTOXml
         {
             get; set;
         }
+
+        [XmlElement("SavedFlashThreshold")]
+        public int SavedFlashThreshold { get; set; }
+        public bool ShouldSerializeSavedFlashThreshold() => FlashBatteryAt < 0 && SavedFlashThreshold > 0;
 
         [XmlElement("touchSensitivity")]
         public byte TouchSensitivity
@@ -2375,6 +2429,8 @@ namespace DS4WinWPF.DS4Control.DTOXml
             LightbarDS4WinInfo lightInfo = lightbarSettings.ds4winSettings;
 
             UseDs3PitchRollSim = source.useDs3PitchRollSim[deviceIndex];
+            Ds3MotionSmoothingMs = source.ds3MotionSmoothingMs[deviceIndex];
+            Ds3AdaptiveSmoothing = source.ds3AdaptiveSmoothing[deviceIndex];
             TouchToggle = source.enableTouchToggle[deviceIndex];
             IdleDisconnect = source.idleDisconnectTimeout[deviceIndex];
             OutputDataToDS4 = source.enableOutputDataToDS4[deviceIndex];
@@ -2388,6 +2444,7 @@ namespace DS4WinWPF.DS4Control.DTOXml
             RightStickDriftXAxis = source.rightStickDriftXAxis[deviceIndex];
             RightStickDriftYAxis = source.rightStickDriftYAxis[deviceIndex];
             DebouncingMs = source.debouncingMs[deviceIndex];
+            ButtonPriority = ButtonPriorityDTO.FromSettings(source.GetButtonPriority(deviceIndex));
             ButtonDebounceOverrides = source.buttonDebounceOverrides[deviceIndex]?
                 .OrderBy(entry => entry.Key)
                 .Select(entry => new ButtonDebounceDTO { Button = entry.Key.ToString(), Milliseconds = entry.Value })
@@ -2504,11 +2561,19 @@ namespace DS4WinWPF.DS4Control.DTOXml
             Switch2ModeShiftMappings =
                 Switch2ModeShiftMappingDTO.From(
                     source.ds4settings[deviceIndex]);
+            LSHighPrecisionCustomCurve = source.lsModInfo[deviceIndex].highPrecisionCustomCurve;
+            RSHighPrecisionCustomCurve = source.rsModInfo[deviceIndex].highPrecisionCustomCurve;
+            LSVerticalAssist = source.lsModInfo[deviceIndex].VerticalAssist;
+            RSVerticalAssist = source.rsModInfo[deviceIndex].VerticalAssist;
+            RumbleLift = source.rumbleResponse[deviceIndex].Lift;
+            RumbleMinimumMs = source.rumbleResponse[deviceIndex].MinimumMs;
+            RumbleFadeMs = source.rumbleResponse[deviceIndex].FadeMs;
             RumbleBoost = source.rumble[deviceIndex];
             RumbleAutostopTime = source.rumbleAutostopTime[deviceIndex];
             LedAsBatteryIndicator = lightInfo.ledAsBattery;
             FlashType = lightInfo.flashType;
             FlashBatteryAt = lightInfo.flashAt;
+            SavedFlashThreshold = lightInfo.FlashThreshold;
             TouchSensitivity = source.touchSensitivity[deviceIndex];
             TouchpadSwipeDistance = source.touchpadSwipeDistance[deviceIndex];
             _lowColor = new DS4Color(lightInfo.m_LowLed.red, lightInfo.m_LowLed.green, lightInfo.m_LowLed.blue);
@@ -3120,7 +3185,11 @@ namespace DS4WinWPF.DS4Control.DTOXml
             lightInfo.m_Led = _ledColor;
 
             destination.useDs3PitchRollSim[deviceIndex] = UseDs3PitchRollSim;
+            destination.ds3MotionSmoothingMs[deviceIndex] = Ds3MotionSmoothingMs;
+            destination.ds3AdaptiveSmoothing[deviceIndex] = Ds3AdaptiveSmoothing;
             destination.debouncingMs[deviceIndex] = DebouncingMs;
+            destination.SetButtonPriority(deviceIndex, ButtonPriorityDTO.Parse(
+                ButtonPriority?.Enabled, ButtonPriority?.First, ButtonPriority?.Second));
             var debounceOverrides = new Dictionary<DS4Controls, int>();
             foreach (ButtonDebounceDTO entry in ButtonDebounceOverrides ?? [])
             {
@@ -3327,11 +3396,17 @@ namespace DS4WinWPF.DS4Control.DTOXml
             destination.rightStickDriftXAxis[deviceIndex] = RightStickDriftXAxis;
             destination.rightStickDriftYAxis[deviceIndex] = RightStickDriftYAxis;
 
+            destination.lsModInfo[deviceIndex].highPrecisionCustomCurve = LSHighPrecisionCustomCurve;
+            destination.rsModInfo[deviceIndex].highPrecisionCustomCurve = RSHighPrecisionCustomCurve;
+            destination.lsModInfo[deviceIndex].VerticalAssist = LSVerticalAssist;
+            destination.rsModInfo[deviceIndex].VerticalAssist = RSVerticalAssist;
+            destination.rumbleResponse[deviceIndex] = new RumbleResponseSettings(RumbleLift, RumbleMinimumMs, RumbleFadeMs);
             destination.rumble[deviceIndex] = RumbleBoost;
             destination.rumbleAutostopTime[deviceIndex] = RumbleAutostopTime;
             lightInfo.ledAsBattery = LedAsBatteryIndicator;
             lightInfo.flashType = FlashType;
             lightInfo.flashAt = FlashBatteryAt;
+            lightInfo.savedFlashThreshold = Math.Clamp(SavedFlashThreshold, 0, 100);
             destination.touchSensitivity[deviceIndex] = TouchSensitivity;
             destination.touchpadSwipeDistance[deviceIndex] = TouchpadSwipeDistance;
             lightInfo.m_LowLed = _lowColor;

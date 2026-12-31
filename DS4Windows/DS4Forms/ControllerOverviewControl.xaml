@@ -90,6 +90,13 @@
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
 
+        <Style x:Key="OverviewAudioDescriptionStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Margin" Value="0,3,0,0" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedForegroundColor}" />
+        </Style>
+
         <Style x:Key="OverviewSpeakerPanelStyle" TargetType="Grid">
             <Setter Property="Opacity" Value="1" />
             <Setter Property="IsEnabled" Value="True" />
@@ -116,6 +123,19 @@
             </Style.Triggers>
         </Style>
 
+        <Style x:Key="OverviewAudioLevelsCardStyle" TargetType="Border" BasedOn="{StaticResource OverviewInsetCardStyle}">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding SelectedControllerSupportsAudio}" Value="True" />
+                        <Condition Binding="{Binding Layout.ShowLevels, ElementName=overviewRoot}" Value="True" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Visibility" Value="Visible" />
+                </MultiDataTrigger>
+            </Style.Triggers>
+        </Style>
+
         <Style x:Key="OverviewSettingsComboBoxStyle" TargetType="ComboBox"
                BasedOn="{StaticResource BridgeProfileComboBoxStyle}">
             <Setter Property="Width" Value="Auto" />
@@ -127,6 +147,47 @@
         </Style>
 
         <Style x:Key="OverviewQuickSliderStyle" TargetType="Slider" BasedOn="{StaticResource AppSliderStyle}" />
+
+        <Style x:Key="OverviewCardDragHandleStyle" TargetType="Thumb">
+            <Setter Property="Width" Value="24" />
+            <Setter Property="Height" Value="18" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Cursor" Value="SizeAll" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedForegroundColor}" />
+            <Setter Property="ToolTip" Value="{lex:Loc Strings:OverviewDragToMoveCard}" />
+            <Setter Property="AutomationProperties.Name" Value="{lex:Loc Strings:OverviewDragToMoveCard}" />
+            <EventSetter Event="DragStarted" Handler="OverviewCardDrag_Started" />
+            <EventSetter Event="DragDelta" Handler="OverviewCardDrag_Moved" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Thumb">
+                        <Grid Background="Transparent">
+                            <Path Width="10" Height="14" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                  Fill="{TemplateBinding Foreground}">
+                                <Path.Data>
+                                    <GeometryGroup>
+                                        <EllipseGeometry Center="2,2" RadiusX="1.4" RadiusY="1.4" />
+                                        <EllipseGeometry Center="8,2" RadiusX="1.4" RadiusY="1.4" />
+                                        <EllipseGeometry Center="2,7" RadiusX="1.4" RadiusY="1.4" />
+                                        <EllipseGeometry Center="8,7" RadiusX="1.4" RadiusY="1.4" />
+                                        <EllipseGeometry Center="2,12" RadiusX="1.4" RadiusY="1.4" />
+                                        <EllipseGeometry Center="8,12" RadiusX="1.4" RadiusY="1.4" />
+                                    </GeometryGroup>
+                                </Path.Data>
+                            </Path>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource AccentColor}" />
+                </Trigger>
+                <DataTrigger Binding="{Binding Layout.LockCardPositions, ElementName=overviewRoot}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
 
         <Style x:Key="OverviewOpenButtonStyle" TargetType="Button">
             <Setter Property="Width" Value="24" />
@@ -314,8 +375,12 @@
         </Border>
 
         <ScrollViewer x:Name="overviewScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      Style="{DynamicResource BridgePageScrollViewerStyle}"
+                      AllowDrop="True" PreviewDragEnter="OverviewCards_DragOver" PreviewDragOver="OverviewCards_DragOver"
+                      PreviewDragLeave="OverviewCards_DragLeave" PreviewDrop="OverviewCards_Drop"
                       Visibility="{Binding HasSelectedController, Converter={StaticResource BooleanToVisibilityConverter}}">
-            <StackPanel Margin="0,0,8,2">
+            <StackPanel Margin="0,0,0,2">
+                <local:AudioDeviceNotice Slot="{Binding SelectedController.DevIndex, FallbackValue=-1}" />
                 <Border x:Name="overviewControllerCard" Style="{StaticResource OverviewCardStyle}" Margin="0,0,0,12">
                     <StackPanel>
                         <Grid>
@@ -345,6 +410,17 @@
                                 </Border.Style>
                                 <Image Source="{Binding SelectedController.ControllerImageSource}" Stretch="Uniform"
                                        MaxHeight="50" RenderOptions.BitmapScalingMode="HighQuality" />
+                            </Border>
+                            <Border x:Name="overviewSpeakerBadge" HorizontalAlignment="Left" VerticalAlignment="Top"
+                                    Margin="3,3,0,0" CornerRadius="9" Background="{DynamicResource RaisedBackgroundColor}"
+                                    Visibility="{Binding SelectedController.SpeakerStreaming, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}">
+                                <Image x:Name="overviewSpeakerIndicator" Width="16" Height="16" Style="{DynamicResource BridgeStreamingSpeakerStyle}" />
+                            </Border>
+                            <Border x:Name="overviewMicrophoneBadge" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                    Margin="0,3,15,0" CornerRadius="9" Background="{DynamicResource RaisedBackgroundColor}"
+                                    DataContext="{Binding SelectedController}"
+                                    Visibility="{Binding MicrophoneEnabled, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}">
+                                <Image x:Name="overviewMicrophoneIndicator" Width="16" Height="16" Style="{DynamicResource BridgeForwardingMicrophoneStyle}" />
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Top" Margin="0,0,12,0">
                                 <TextBlock Text="{Binding SelectedControllerNumber}" Style="{StaticResource OverviewEyebrowStyle}" />
@@ -427,44 +503,10 @@
                                         </StackPanel>
                                     </Border>
                                 </Popup>
-                                <StackPanel x:Name="overviewBatteryRow" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0"
-                                            Background="Transparent" ToolTip="{lex:Loc Strings:OverviewBatteryHelp}">
-                                    <Viewbox Width="20" Height="{Binding FontSize, ElementName=overviewBatteryText}"
-                                             Margin="0,0,6,0" VerticalAlignment="Center" FlowDirection="LeftToRight">
-                                        <Grid Width="23" Height="14">
-                                            <Border x:Name="overviewBatteryFill" Width="14" Height="8" CornerRadius="1"
-                                                    Margin="3,3,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
-                                                <Border.RenderTransform>
-                                                    <ScaleTransform ScaleX="{Binding SelectedControllerBatteryIndicator.Fill, FallbackValue=0}" />
-                                                </Border.RenderTransform>
-                                                <Border.Style>
-                                                    <Style TargetType="Border">
-                                                        <Setter Property="Background" Value="{DynamicResource SuccessColor}" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding SelectedControllerBatteryIndicator.IsLow}" Value="True">
-                                                                <Setter Property="Background" Value="{DynamicResource WarningColor}" />
-                                                            </DataTrigger>
-                                                            <DataTrigger Binding="{Binding SelectedControllerBatteryIndicator.IsCritical}" Value="True">
-                                                                <Setter Property="Background" Value="{DynamicResource DangerColor}" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Border.Style>
-                                            </Border>
-                                            <Path Stroke="{DynamicResource MutedForegroundColor}" StrokeThickness="1.3"
-                                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                                                  Data="M 3,1 H 17 Q 19,1 19,3 V 11 Q 19,13 17,13 H 3 Q 1,13 1,11 V 3 Q 1,1 3,1 Z M 22,5 V 9" />
-                                        </Grid>
-                                    </Viewbox>
-                                    <Grid VerticalAlignment="Center">
-                                        <!-- Reserve the longest percentage without depending on the current value. -->
-                                        <TextBlock Text="100%+" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"
-                                                   Visibility="Hidden" IsHitTestVisible="False" />
-                                        <TextBlock x:Name="overviewBatteryText" Text="{Binding SelectedControllerBattery}"
-                                                   FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"
-                                                   Foreground="{DynamicResource SuccessColor}" />
-                                    </Grid>
-                                </StackPanel>
+                                <local:ControllerBattery x:Name="overviewBatteryRow" Margin="12,0,0,0"
+                                                         Indicator="{Binding SelectedControllerBatteryIndicator}"
+                                                         DisplayText="{Binding SelectedControllerBattery}"
+                                                         Background="Transparent" ToolTip="{lex:Loc Strings:OverviewBatteryHelp}" />
                             </StackPanel>
                         </Grid>
                         <DockPanel Margin="0,12,0,0">
@@ -564,11 +606,13 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <DockPanel x:Name="overviewPrimaryCards" Margin="0,0,6,0" VerticalAlignment="Top" LastChildFill="False">
-                        <Border DockPanel.Dock="Top" Style="{StaticResource OverviewInsetCardStyle}"
+                    <StackPanel x:Name="overviewPrimaryCards" Margin="0,0,6,0" VerticalAlignment="Top">
+                        <Border x:Name="overviewFeedbackCard" Style="{StaticResource OverviewInsetCardStyle}"
+                                IsVisibleChanged="OverviewCapabilityVisibility_Changed"
                                 Visibility="{Binding Layout.ShowFeedback, ElementName=overviewRoot, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <StackPanel>
                                 <DockPanel>
+                                    <Thumb DockPanel.Dock="Right" Tag="Feedback" Style="{StaticResource OverviewCardDragHandleStyle}" />
                                     <TextBlock DockPanel.Dock="Left" Style="{StaticResource OverviewCardGlyphStyle}" Text="&#xE7FC;" />
                                     <TextBlock Text="{lex:Loc Strings:OverviewOutputFeedback}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
                                 </DockPanel>
@@ -577,16 +621,25 @@
                                     <TextBlock Text="{lex:Loc Strings:UI_8ED4DCE8B648CE47}"
                                                Margin="0,3,0,11" FontSize="11" TextWrapping="Wrap"
                                                Foreground="{DynamicResource MutedForegroundColor}" />
-                                    <ComboBox x:Name="outputControllerCombo"
-                                              ToolTip="{lex:Loc Strings:UI_D072432036B7D428}"
+                                    <ComboBox x:Name="outputControllerCombo" IsEnabled="{Binding CanChooseOutput}"
+                                              ToolTipService.ShowOnDisabled="True"
                                               ItemsSource="{Binding OutputControllerChoices}"
                                               SelectedValuePath="Type"
                                               SelectedValue="{Binding SelectedOutputController, Mode=OneWay}"
                                               SelectionChanged="OutputControllerCombo_SelectionChanged"
                                               DropDownOpened="OutputControllerCombo_DropDownOpened"
                                               DropDownClosed="OutputControllerCombo_DropDownClosed"
-                                              PreviewKeyDown="OutputControllerCombo_PreviewKeyDown"
-                                              Style="{StaticResource OverviewSettingsComboBoxStyle}">
+                                              PreviewKeyDown="OutputControllerCombo_PreviewKeyDown">
+                                        <ComboBox.Style>
+                                            <Style TargetType="ComboBox" BasedOn="{StaticResource OverviewSettingsComboBoxStyle}">
+                                                <Setter Property="ToolTip" Value="{lex:Loc Strings:UI_D072432036B7D428}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding CanChooseOutput}" Value="False">
+                                                        <Setter Property="ToolTip" Value="{lex:Loc Strings:MultiplayerTitle}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ComboBox.Style>
                                         <ComboBox.ItemContainerStyle>
                                             <Style TargetType="ComboBoxItem" BasedOn="{StaticResource BridgeDropDownItemStyle}">
                                                 <Setter Property="IsEnabled" Value="{Binding IsEnabled}" />
@@ -625,11 +678,12 @@
                                 </Grid>
                             </StackPanel>
                         </Border>
-                        <Border x:Name="overviewAudioHapticsCard" DockPanel.Dock="Top" Style="{StaticResource OverviewInsetCardStyle}" Visibility="Collapsed">
+                        <Border x:Name="overviewAudioHapticsCard" Style="{StaticResource OverviewInsetCardStyle}" Visibility="Collapsed">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,10">
                                     <Button DockPanel.Dock="Right" Margin="8,0,0,0" Style="{StaticResource OverviewOpenButtonStyle}"
                                             ToolTip="{lex:Loc Strings:OverviewOpenAudioHaptics}" Tag="8" Click="OpenQuickEditor_Click" />
+                                    <Thumb DockPanel.Dock="Right" Tag="AudioHaptics" Style="{StaticResource OverviewCardDragHandleStyle}" />
                                     <TextBlock DockPanel.Dock="Left" Style="{StaticResource OverviewCardGlyphStyle}" Text="&#xE767;" />
                                     <TextBlock Text="{lex:Loc Strings:UI_7100F6A2F74F84AE}" FontSize="15" FontWeight="SemiBold"
                                                TextWrapping="Wrap" VerticalAlignment="Center" />
@@ -664,11 +718,12 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
-                        <Border x:Name="overviewGyroCard" DockPanel.Dock="Top" Style="{StaticResource OverviewInsetCardStyle}" Visibility="Collapsed">
+                        <Border x:Name="overviewGyroCard" Style="{StaticResource OverviewInsetCardStyle}" Visibility="Collapsed">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,10">
                                     <Button DockPanel.Dock="Right" Margin="8,0,0,0" Style="{StaticResource OverviewOpenButtonStyle}"
                                             ToolTip="{lex:Loc Strings:UI_477B24F05D765374}" Tag="7" Click="OpenQuickEditor_Click" />
+                                    <Thumb DockPanel.Dock="Right" Tag="Gyro" Style="{StaticResource OverviewCardDragHandleStyle}" />
                                     <TextBlock DockPanel.Dock="Left" Style="{StaticResource OverviewCardGlyphStyle}" Text="&#xE7AD;" />
                                     <TextBlock Text="{lex:Loc Strings:Gyro}" FontSize="15" FontWeight="SemiBold"
                                                TextWrapping="Wrap" VerticalAlignment="Center" />
@@ -701,9 +756,10 @@
                                         Style="{StaticResource BridgeSecondaryButtonStyle}" Click="GyroCalibrationBtn_Click" />
                             </StackPanel>
                         </Border>
-                        <Grid x:Name="overviewAudioCard" DockPanel.Dock="Top" VerticalAlignment="Top"
+                        <Grid x:Name="overviewAudioCard" VerticalAlignment="Top" IsVisibleChanged="OverviewCapabilityVisibility_Changed"
                               Visibility="{Binding Layout.ShowAudio, ElementName=overviewRoot, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <Border x:Name="managedSpeakerRouteCard" Style="{StaticResource OverviewInsetCardStyle}"
+                                    IsVisibleChanged="OverviewCapabilityVisibility_Changed"
                                     Visibility="{Binding SelectedControllerSupportsAudio, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <Grid Style="{StaticResource OverviewSpeakerPanelStyle}">
                                     <Grid.RowDefinitions>
@@ -713,15 +769,15 @@
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Style="{StaticResource OverviewCardGlyphStyle}" Text="&#xE767;" />
-                                        <TextBlock Text="{Binding SelectedController.ControllerAudioHeader}" FontSize="15" FontWeight="SemiBold" />
-                                    </StackPanel>
-                                    <TextBlock Grid.Row="1"
+                                    <DockPanel>
+                                        <Thumb DockPanel.Dock="Right" Tag="Audio" Style="{StaticResource OverviewCardDragHandleStyle}" />
+                                        <TextBlock DockPanel.Dock="Left" Style="{StaticResource OverviewCardGlyphStyle}" Text="&#xE767;" />
+                                        <TextBlock Text="{Binding SelectedController.ControllerAudioHeader}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    </DockPanel>
+                                    <TextBlock x:Name="controllerAudioDescription" Grid.Row="1"
                                                Text="{Binding SelectedController.ControllerAudioDescription}"
-                                               Margin="0,3,0,13" FontSize="11" TextWrapping="Wrap"
-                                               Foreground="{DynamicResource MutedForegroundColor}" />
-                                    <StackPanel Grid.Row="2">
+                                               Style="{StaticResource OverviewAudioDescriptionStyle}" />
+                                    <StackPanel Grid.Row="2" Margin="0,13,0,0">
                                         <TextBlock Text="{lex:Loc Strings:OverviewDirectUsbSpeakerHelp}" Margin="0,0,0,10"
                                                    FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedForegroundColor}"
                                                    Visibility="{Binding SelectedControllerShowsDirectUsbAudioHelp, Converter={StaticResource BooleanToVisibilityConverter}}" />
@@ -790,7 +846,10 @@
                                     IsVisibleChanged="OverviewCapabilityVisibility_Changed"
                                     Visibility="{Binding SelectedControllerShowsUsbHeadsetHelp, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <StackPanel>
-                                    <TextBlock Text="{lex:Loc Strings:UI_3F6F3681E1836CEE}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <DockPanel>
+                                        <Thumb DockPanel.Dock="Right" Tag="Audio" Style="{StaticResource OverviewCardDragHandleStyle}" />
+                                        <TextBlock Text="{lex:Loc Strings:UI_3F6F3681E1836CEE}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    </DockPanel>
                                     <TextBlock Text="{lex:Loc Strings:UI_38CB7E08FF501881}" Margin="0,10,0,10" TextWrapping="Wrap" />
                                     <TextBlock Text="{lex:Loc Strings:UI_5988DDE8CAAC1548}" Margin="0,0,0,10" TextWrapping="Wrap" />
                                     <TextBlock Text="{lex:Loc Strings:UI_6F83DB5E00837CA1}" Margin="0,0,0,12" TextWrapping="Wrap" Foreground="{DynamicResource MutedForegroundColor}" />
@@ -800,18 +859,21 @@
                                 </StackPanel>
                             </Border>
                         </Grid>
-                    </DockPanel>
-                    <DockPanel x:Name="overviewSecondaryCards" Grid.Column="1" Margin="6,0,0,0" VerticalAlignment="Top" LastChildFill="False">
-                        <Border x:Name="overviewReadingsCard" DockPanel.Dock="Bottom" Style="{StaticResource OverviewInsetCardStyle}" Visibility="Collapsed">
+                    </StackPanel>
+                    <StackPanel x:Name="overviewSecondaryCards" Grid.Column="1" Margin="6,0,0,0" VerticalAlignment="Top">
+                        <Border x:Name="overviewReadingsCard" Style="{StaticResource OverviewInsetCardStyle}" Visibility="Collapsed">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,10">
                                     <Button DockPanel.Dock="Right" Margin="8,0,0,0" Style="{StaticResource OverviewOpenButtonStyle}"
                                             ToolTip="{lex:Loc Strings:OverviewOpenReadings}" Tag="3" Click="OpenQuickEditor_Click"
                                             IsEnabled="{Binding HasSelectedProfile}" />
+                                    <Thumb DockPanel.Dock="Right" Tag="Readings" Style="{StaticResource OverviewCardDragHandleStyle}" />
                                     <TextBlock DockPanel.Dock="Left" Style="{StaticResource OverviewCardGlyphStyle}" Text="&#xE9D9;" />
                                     <TextBlock Text="{lex:Loc Strings:UI_CC65C9F2BFA624AF}" FontSize="15" FontWeight="SemiBold"
                                                TextWrapping="Wrap" VerticalAlignment="Center" />
                                 </DockPanel>
+                                <TextBlock Text="{lex:Loc Strings:UI_BF7D745C494B23A7}" TextWrapping="Wrap" Margin="0,0,0,10"
+                                           Foreground="{DynamicResource MutedForegroundColor}" />
                                 <TextBlock x:Name="overviewReadingsStatus" TextWrapping="Wrap" Foreground="{DynamicResource MutedForegroundColor}" />
                                 <Grid x:Name="overviewReadingsValues" Visibility="Collapsed">
                                     <Grid.ColumnDefinitions>
@@ -853,167 +915,179 @@
                                 </Grid>
                             </StackPanel>
                         </Border>
-                        <DockPanel x:Name="managedAudioLevelsPanel" DockPanel.Dock="Top" LastChildFill="False"
-                                    IsVisibleChanged="OverviewCapabilityVisibility_Changed"
-                                    Visibility="{Binding SelectedControllerSupportsAudio, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <Border x:Name="overviewLevelsCard" DockPanel.Dock="Top" Style="{StaticResource OverviewInsetCardStyle}"
-                                    Visibility="{Binding Layout.ShowLevels, ElementName=overviewRoot, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <Border x:Name="overviewLevelsCard" Style="{StaticResource OverviewAudioLevelsCardStyle}"
+                                IsVisibleChanged="OverviewCapabilityVisibility_Changed">
+                            <StackPanel>
+                                <DockPanel>
+                                    <Thumb DockPanel.Dock="Right" Tag="Levels" Style="{StaticResource OverviewCardDragHandleStyle}" />
+                                    <TextBlock DockPanel.Dock="Left" Style="{StaticResource OverviewCardGlyphStyle}" Text="&#xE9E9;" />
+                                    <TextBlock Text="{lex:Loc Strings:OverviewLevelsProcessing}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                </DockPanel>
+                                <StackPanel x:Name="windowsAudioRoute" Visibility="Collapsed">
+                                    <TextBlock x:Name="windowsAudioOutputText" Style="{StaticResource OverviewAudioDescriptionStyle}" />
+                                    <TextBlock x:Name="windowsAudioRouteHelp" Style="{StaticResource OverviewAudioDescriptionStyle}" Margin="0,4,0,0" Visibility="Collapsed"
+                                               Foreground="{DynamicResource WarningColor}" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <Grid Margin="0,13,0,0">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{lex:Loc Strings:UI_45EB3D17B6D39E4B}"
+                                                   IsEnabled="{Binding SpeakerOutputEnabled}" />
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding Value, ElementName=overviewSpeakerVolumeSlider, StringFormat={}{0:0}%}"
+                                                   IsEnabled="{Binding SpeakerOutputEnabled}"
+                                                   Foreground="{DynamicResource AccentColor}" />
+                                        <Slider x:Name="overviewSpeakerVolumeSlider" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,7,0,14"
+                                                Style="{StaticResource OverviewQuickSliderStyle}"
+                                                Minimum="0" Maximum="100" TickFrequency="1"
+                                                IsEnabled="{Binding SpeakerOutputEnabled}"
+                                                Value="{Binding SpeakerVolumePercent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Delay=220}" />
+                                        <TextBlock Grid.Row="2" Text="{lex:Loc Strings:UI_7C5DE709279C5A31}"
+                                                   IsEnabled="{Binding SpeakerOutputEnabled}"
+                                                   ToolTip="{lex:Loc Strings:UI_D63398FCBCB31030}" />
+                                        <TextBlock Grid.Row="2" Grid.Column="1"
+                                                   Text="{Binding Value, ElementName=overviewHeadphoneVolumeSlider, StringFormat={}{0:0}%}"
+                                                   IsEnabled="{Binding SpeakerOutputEnabled}"
+                                                   Foreground="{DynamicResource AccentColor}" />
+                                        <Slider x:Name="overviewHeadphoneVolumeSlider" Grid.Row="3" Grid.ColumnSpan="2" Margin="0,7,0,0"
+                                                Style="{StaticResource OverviewQuickSliderStyle}"
+                                                ToolTip="{lex:Loc Strings:UI_D63398FCBCB31030}"
+                                                Minimum="0" Maximum="100" TickFrequency="1"
+                                                IsEnabled="{Binding SpeakerOutputEnabled}"
+                                                Value="{Binding HeadphoneVolumePercent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Delay=220}" />
+                                    </Grid>
+                                </StackPanel>
+                                <StackPanel>
+                                    <Grid Margin="0,12,0,0">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="2*" />
+                                            <ColumnDefinition Width="3*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{lex:Loc Strings:UI_9A6FCFDB967D821E}" VerticalAlignment="Center"
+                                                   ToolTip="{lex:Loc Strings:UI_938EBD0298A1C86B}" />
+                                        <ComboBox x:Name="speakerCompressionCombo" Grid.Column="1"
+                                                  Style="{StaticResource OverviewSettingsComboBoxStyle}"
+                                                  ToolTip="{lex:Loc Strings:UI_938EBD0298A1C86B}"
+                                                  SelectedIndex="{Binding SpeakerCompressionIndex, Mode=TwoWay}">
+                                            <ComboBoxItem Content="{lex:Loc Strings:UI_CA7981B46ECF2C17}" />
+                                            <ComboBoxItem Content="{lex:Loc Strings:UI_5386EA5DB81C8579}" />
+                                            <ComboBoxItem Content="{lex:Loc Strings:UI_30A04FDCB6BB10B0}" />
+                                        </ComboBox>
+                                        <TextBlock Grid.Row="1" Text="{lex:Loc Strings:UI_C3AE5DDC0B7905CE}" VerticalAlignment="Center"
+                                                   Margin="0,13,0,0"
+                                                   ToolTip="{lex:Loc Strings:UI_0CD971F14ABEF79D}" />
+                                        <DockPanel Grid.Row="1" Grid.Column="1" Margin="0,13,0,0">
+                                            <TextBlock DockPanel.Dock="Right" Margin="10,0,0,0"
+                                                       MinWidth="34" TextAlignment="Right"
+                                                       Text="{Binding Value, ElementName=overviewSpeakerBassSlider, StringFormat={}{0:0} dB}" />
+                                            <Slider x:Name="overviewSpeakerBassSlider" Style="{StaticResource OverviewQuickSliderStyle}"
+                                                    ToolTip="{lex:Loc Strings:UI_0CD971F14ABEF79D}"
+                                                    Minimum="0" Maximum="6" TickFrequency="1"
+                                                    TickPlacement="BottomRight"
+                                                    IsSnapToTickEnabled="True"
+                                                    Value="{Binding SpeakerBassBoostDb, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Delay=220}" />
+                                        </DockPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                        <Grid x:Name="overviewMicrophoneCard" VerticalAlignment="Top"
+                              IsVisibleChanged="OverviewCapabilityVisibility_Changed">
+                            <Grid.Style>
+                                <Style TargetType="Grid">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding SelectedControllerSupportsAudio}" Value="True" />
+                                                <Condition Binding="{Binding Layout.ShowMicrophone, ElementName=overviewRoot}" Value="True" />
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </MultiDataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Grid.Style>
+                            <Border x:Name="overviewMicrophoneCardBorder" Style="{StaticResource OverviewInsetCardStyle}">
                                 <StackPanel>
                                     <DockPanel>
-                                        <TextBlock DockPanel.Dock="Left" Style="{StaticResource OverviewCardGlyphStyle}" Text="&#xE9E9;" />
-                                        <TextBlock Text="{lex:Loc Strings:OverviewLevelsProcessing}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <Thumb DockPanel.Dock="Right" Tag="Microphone" Style="{StaticResource OverviewCardDragHandleStyle}" />
+                                        <TextBlock DockPanel.Dock="Left" Style="{StaticResource OverviewCardGlyphStyle}" Text="&#xE720;" />
+                                        <TextBlock Text="{lex:Loc Strings:UI_186352A881D0550E}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
                                     </DockPanel>
-                                    <StackPanel x:Name="windowsAudioRoute" Margin="0,13,0,0" Visibility="Collapsed">
-                                        <TextBlock x:Name="windowsAudioOutputText" TextWrapping="Wrap" Foreground="{DynamicResource MutedForegroundColor}" />
-                                        <TextBlock x:Name="windowsAudioRouteHelp" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"
-                                                   Foreground="{DynamicResource WarningColor}" />
-                                    </StackPanel>
-                                    <StackPanel>
-                                        <Grid Margin="0,13,0,0">
-                                            <Grid.RowDefinitions>
-                                                <RowDefinition Height="Auto" />
-                                                <RowDefinition Height="Auto" />
-                                                <RowDefinition Height="Auto" />
-                                                <RowDefinition Height="Auto" />
-                                            </Grid.RowDefinitions>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Text="{lex:Loc Strings:UI_45EB3D17B6D39E4B}"
-                                                       IsEnabled="{Binding SpeakerOutputEnabled}" />
-                                            <TextBlock Grid.Column="1"
-                                                       Text="{Binding Value, ElementName=overviewSpeakerVolumeSlider, StringFormat={}{0:0}%}"
-                                                       IsEnabled="{Binding SpeakerOutputEnabled}"
-                                                       Foreground="{DynamicResource AccentColor}" />
-                                            <Slider x:Name="overviewSpeakerVolumeSlider" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,7,0,14"
-                                                    Style="{StaticResource OverviewQuickSliderStyle}"
-                                                    Minimum="0" Maximum="100" TickFrequency="1"
-                                                    IsEnabled="{Binding SpeakerOutputEnabled}"
-                                                    Value="{Binding SpeakerVolumePercent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Delay=220}" />
-                                            <TextBlock Grid.Row="2" Text="{lex:Loc Strings:UI_7C5DE709279C5A31}"
-                                                       IsEnabled="{Binding SpeakerOutputEnabled}"
-                                                       ToolTip="{lex:Loc Strings:UI_D63398FCBCB31030}" />
-                                            <TextBlock Grid.Row="2" Grid.Column="1"
-                                                       Text="{Binding Value, ElementName=overviewHeadphoneVolumeSlider, StringFormat={}{0:0}%}"
-                                                       IsEnabled="{Binding SpeakerOutputEnabled}"
-                                                       Foreground="{DynamicResource AccentColor}" />
-                                            <Slider x:Name="overviewHeadphoneVolumeSlider" Grid.Row="3" Grid.ColumnSpan="2" Margin="0,7,0,0"
-                                                    Style="{StaticResource OverviewQuickSliderStyle}"
-                                                    ToolTip="{lex:Loc Strings:UI_D63398FCBCB31030}"
-                                                    Minimum="0" Maximum="100" TickFrequency="1"
-                                                    IsEnabled="{Binding SpeakerOutputEnabled}"
-                                                    Value="{Binding HeadphoneVolumePercent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Delay=220}" />
-                                        </Grid>
-                                    </StackPanel>
-                                    <StackPanel>
-                                        <Grid Margin="0,12,0,0">
-                                            <Grid.RowDefinitions>
-                                                <RowDefinition Height="Auto" />
-                                                <RowDefinition Height="Auto" />
-                                            </Grid.RowDefinitions>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="2*" />
-                                                <ColumnDefinition Width="3*" />
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Text="{lex:Loc Strings:UI_9A6FCFDB967D821E}" VerticalAlignment="Center"
-                                                       ToolTip="{lex:Loc Strings:UI_938EBD0298A1C86B}" />
-                                            <ComboBox x:Name="speakerCompressionCombo" Grid.Column="1"
-                                                      Style="{StaticResource OverviewSettingsComboBoxStyle}"
-                                                      ToolTip="{lex:Loc Strings:UI_938EBD0298A1C86B}"
-                                                      SelectedIndex="{Binding SpeakerCompressionIndex, Mode=TwoWay}">
-                                                <ComboBoxItem Content="{lex:Loc Strings:UI_CA7981B46ECF2C17}" />
-                                                <ComboBoxItem Content="{lex:Loc Strings:UI_5386EA5DB81C8579}" />
-                                                <ComboBoxItem Content="{lex:Loc Strings:UI_30A04FDCB6BB10B0}" />
-                                            </ComboBox>
-                                            <TextBlock Grid.Row="1" Text="{lex:Loc Strings:UI_C3AE5DDC0B7905CE}" VerticalAlignment="Center"
-                                                       Margin="0,13,0,0"
-                                                       ToolTip="{lex:Loc Strings:UI_0CD971F14ABEF79D}" />
-                                            <DockPanel Grid.Row="1" Grid.Column="1" Margin="0,13,0,0">
-                                                <TextBlock DockPanel.Dock="Right" Margin="10,0,0,0"
-                                                           MinWidth="34" TextAlignment="Right"
-                                                           Text="{Binding Value, ElementName=overviewSpeakerBassSlider, StringFormat={}{0:0} dB}" />
-                                                <Slider x:Name="overviewSpeakerBassSlider" Style="{StaticResource OverviewQuickSliderStyle}"
-                                                        ToolTip="{lex:Loc Strings:UI_0CD971F14ABEF79D}"
-                                                        Minimum="0" Maximum="6" TickFrequency="1"
-                                                        TickPlacement="BottomRight"
-                                                        IsSnapToTickEnabled="True"
-                                                        Value="{Binding SpeakerBassBoostDb, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Delay=220}" />
-                                            </DockPanel>
-                                        </Grid>
-                                    </StackPanel>
+                                    <CheckBox x:Name="overviewMicrophoneInputToggle" Content="{lex:Loc Strings:OverviewForwardControllerMicrophone}"
+                                              Style="{StaticResource OverviewToggleStyle}"
+                                              IsChecked="{Binding MicrophoneInputEnabled, Mode=TwoWay}"
+                                              IsEnabled="{Binding CanChangeMicrophoneInput}"
+                                              ToolTip="{Binding MicrophoneInputHelp}"
+                                              ToolTipService.ShowOnDisabled="True"
+                                              Margin="0,12,0,9" />
+                                    <TextBlock Text="{Binding SelectedController.MicrophoneDescription}"
+                                               Margin="0,0,0,8" FontSize="11" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource MutedForegroundColor}" />
+                                    <TextBlock Margin="0,0,0,9" FontSize="11" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource MutedForegroundColor}"
+                                               Text="{Binding MicrophoneAvailabilityText}"
+                                               Visibility="{Binding ShowMicrophoneAvailabilityMessage, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                    <TextBlock Text="{lex:Loc Strings:OverviewVirtualMicrophoneOpen}" Margin="0,0,0,9"
+                                               TextWrapping="Wrap" FontSize="11" FontWeight="SemiBold"
+                                               Visibility="{Binding VirtualMicrophoneOpen, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                    <TextBlock Text="{lex:Loc Strings:OverviewDirectUsbMicrophoneHelp}" Margin="0,0,0,9"
+                                               FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedForegroundColor}"
+                                               Visibility="{Binding SelectedControllerShowsDirectUsbAudioHelp, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                    <Grid IsEnabled="{Binding MicrophoneLevelControlsEnabled}">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{lex:Loc Strings:UI_351D1A37BDA3896C}" />
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding Value, ElementName=overviewMicrophoneVolumeSlider, StringFormat={}{0:0}%}"
+                                                   Foreground="{DynamicResource AccentColor}" />
+                                        <Slider x:Name="overviewMicrophoneVolumeSlider" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,7,0,12"
+                                                Style="{StaticResource OverviewQuickSliderStyle}"
+                                                ToolTip="{lex:Loc Strings:UI_0BF370DAEE7C4319}"
+                                                Minimum="0" Maximum="100" TickFrequency="1"
+                                                Value="{Binding MicrophoneVolumePercent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Delay=220}" />
+                                    </Grid>
+                                    <Grid IsEnabled="{Binding MicrophoneLevelControlsEnabled}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="2*" />
+                                            <ColumnDefinition Width="3*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{lex:Loc Strings:UI_A5C124C188C58D67}" VerticalAlignment="Center" />
+                                        <ComboBox x:Name="microphoneNoiseSuppressionCombo" Grid.Column="1"
+                                                  Style="{StaticResource OverviewSettingsComboBoxStyle}"
+                                                  ToolTip="{lex:Loc Strings:UI_EC7D998467B9324A}"
+                                                  SelectedIndex="{Binding MicrophoneNoiseSuppressionIndex, Mode=TwoWay}">
+                                            <ComboBoxItem Content="{lex:Loc Strings:UI_CA7981B46ECF2C17}" />
+                                            <ComboBoxItem Content="{lex:Loc Strings:UI_5386EA5DB81C8579}" />
+                                            <ComboBoxItem Content="{lex:Loc Strings:UI_30A04FDCB6BB10B0}" />
+                                            <ComboBoxItem Content="{lex:Loc Strings:UI_27538F5839C88400}"
+                                                          IsEnabled="{Binding NvidiaNoiseSuppressionAvailable}"
+                                                          ToolTip="{Binding NvidiaNoiseSuppressionAvailability}" />
+                                        </ComboBox>
+                                    </Grid>
                                 </StackPanel>
                             </Border>
-                            <Grid x:Name="overviewMicrophoneCard" DockPanel.Dock="Top" VerticalAlignment="Top"
-                                  Visibility="{Binding Layout.ShowMicrophone, ElementName=overviewRoot, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                <Border x:Name="overviewMicrophoneCardBorder" Style="{StaticResource OverviewInsetCardStyle}">
-                                    <StackPanel>
-                                        <DockPanel>
-                                            <TextBlock DockPanel.Dock="Left" Style="{StaticResource OverviewCardGlyphStyle}" Text="&#xE720;" />
-                                            <TextBlock Text="{lex:Loc Strings:UI_186352A881D0550E}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                        </DockPanel>
-                                        <CheckBox x:Name="overviewMicrophoneInputToggle" Content="{lex:Loc Strings:OverviewForwardControllerMicrophone}"
-                                                  Style="{StaticResource OverviewToggleStyle}"
-                                                  IsChecked="{Binding MicrophoneInputEnabled, Mode=TwoWay}"
-                                                  IsEnabled="{Binding CanChangeMicrophoneInput}"
-                                                  ToolTip="{Binding MicrophoneInputHelp}"
-                                                  ToolTipService.ShowOnDisabled="True"
-                                                  Margin="0,12,0,9" />
-                                        <TextBlock Text="{Binding SelectedController.MicrophoneDescription}"
-                                                   Margin="0,0,0,8" FontSize="11" TextWrapping="Wrap"
-                                                   Foreground="{DynamicResource MutedForegroundColor}" />
-                                        <TextBlock Margin="0,0,0,9" FontSize="11" TextWrapping="Wrap"
-                                                   Foreground="{DynamicResource MutedForegroundColor}"
-                                                   Text="{Binding MicrophoneAvailabilityText}"
-                                                   Visibility="{Binding ShowMicrophoneAvailabilityMessage, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                        <TextBlock Text="{lex:Loc Strings:OverviewVirtualMicrophoneOpen}" Margin="0,0,0,9"
-                                                   TextWrapping="Wrap" FontSize="11" FontWeight="SemiBold"
-                                                   Visibility="{Binding VirtualMicrophoneOpen, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                        <TextBlock Text="{lex:Loc Strings:OverviewDirectUsbMicrophoneHelp}" Margin="0,0,0,9"
-                                                   FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource MutedForegroundColor}"
-                                                   Visibility="{Binding SelectedControllerShowsDirectUsbAudioHelp, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                        <Grid IsEnabled="{Binding MicrophoneLevelControlsEnabled}">
-                                            <Grid.RowDefinitions>
-                                                <RowDefinition Height="Auto" />
-                                                <RowDefinition Height="Auto" />
-                                            </Grid.RowDefinitions>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Text="{lex:Loc Strings:UI_351D1A37BDA3896C}" />
-                                            <TextBlock Grid.Column="1"
-                                                       Text="{Binding Value, ElementName=overviewMicrophoneVolumeSlider, StringFormat={}{0:0}%}"
-                                                       Foreground="{DynamicResource AccentColor}" />
-                                            <Slider x:Name="overviewMicrophoneVolumeSlider" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,7,0,12"
-                                                    Style="{StaticResource OverviewQuickSliderStyle}"
-                                                    ToolTip="{lex:Loc Strings:UI_0BF370DAEE7C4319}"
-                                                    Minimum="0" Maximum="100" TickFrequency="1"
-                                                    Value="{Binding MicrophoneVolumePercent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Delay=220}" />
-                                        </Grid>
-                                        <Grid IsEnabled="{Binding MicrophoneLevelControlsEnabled}">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="2*" />
-                                                <ColumnDefinition Width="3*" />
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Text="{lex:Loc Strings:UI_A5C124C188C58D67}" VerticalAlignment="Center" />
-                                            <ComboBox x:Name="microphoneNoiseSuppressionCombo" Grid.Column="1"
-                                                      Style="{StaticResource OverviewSettingsComboBoxStyle}"
-                                                      ToolTip="{lex:Loc Strings:UI_EC7D998467B9324A}"
-                                                      SelectedIndex="{Binding MicrophoneNoiseSuppressionIndex, Mode=TwoWay}">
-                                                <ComboBoxItem Content="{lex:Loc Strings:UI_CA7981B46ECF2C17}" />
-                                                <ComboBoxItem Content="{lex:Loc Strings:UI_5386EA5DB81C8579}" />
-                                                <ComboBoxItem Content="{lex:Loc Strings:UI_30A04FDCB6BB10B0}" />
-                                                <ComboBoxItem Content="{lex:Loc Strings:UI_27538F5839C88400}"
-                                                              IsEnabled="{Binding NvidiaNoiseSuppressionAvailable}"
-                                                              ToolTip="{Binding NvidiaNoiseSuppressionAvailability}" />
-                                            </ComboBox>
-                                        </Grid>
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
-                        </DockPanel>
-                    </DockPanel>
+                        </Grid>
+                    </StackPanel>
                 </Grid>
             </StackPanel>
         </ScrollViewer>
@@ -1036,14 +1110,6 @@
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Style="{StaticResource OverviewGlyphStyle}" Text="&#xE70F;" />
                     <TextBlock Text="{lex:Loc Strings:UI_936A2401794924E0}" VerticalAlignment="Center" />
-                </StackPanel>
-            </Button>
-            <Button Visibility="{Binding Layout.ShowButtonMappingAction, ElementName=overviewRoot, Converter={StaticResource BooleanToVisibilityConverter}}"
-                    Padding="10,5" MinHeight="32" AutomationProperties.Name="{lex:Loc Strings:UI_028927CC41EA641C}"
-                    Style="{StaticResource BridgeSecondaryButtonStyle}" Click="OpenQuickEditor_Click" Tag="1" IsEnabled="{Binding HasSelectedProfile}">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Style="{StaticResource OverviewGlyphStyle}" Text="&#xE765;" />
-                    <TextBlock Text="{lex:Loc Strings:UI_028927CC41EA641C}" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
             <Button Visibility="{Binding Layout.ShowSpecialActionsAction, ElementName=overviewRoot, Converter={StaticResource BooleanToVisibilityConverter}}"
