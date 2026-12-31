@@ -468,10 +468,32 @@ namespace DS4Windows.Haptics
 
             if (directionSide != 0 && DirectionalReallocationStrength > 0.0)
             {
-                double weight = Math.Min(1.0, Math.Max(0.0, DirectionalReallocationStrength));
+                // Scale by live lateralization evidence: centered input carries no
+                // direction to express, even while the neutral lease keeps the
+                // confirmed side alive for brief dips in ongoing lateralized content.
+                double evidence = Math.Min(1.0, Math.Abs(signedAsymmetry) / DirectionalThreshold);
+                double weight = Math.Min(1.0, Math.Max(0.0, DirectionalReallocationStrength)) * evidence;
                 double energy = heavy + light;
                 double targetHeavy = energy * directionalLeft / directionalTotal;
                 double targetLight = energy * directionalRight / directionalTotal;
+                if (energy > 1e-12)
+                {
+                    // Directional transfer, never replacement: reallocation only
+                    // moves energy toward the confirmed grip. When frequency routing
+                    // already favors that grip at least as much as the stereo
+                    // balance does, the frequency split stands — otherwise panning
+                    // toward a grip would paradoxically weaken it.
+                    if (directionSide > 0)
+                    {
+                        targetHeavy = Math.Max(targetHeavy, heavy);
+                        targetLight = energy - targetHeavy;
+                    }
+                    else
+                    {
+                        targetLight = Math.Max(targetLight, light);
+                        targetHeavy = energy - targetLight;
+                    }
+                }
                 heavy += (targetHeavy - heavy) * weight;
                 light += (targetLight - light) * weight;
             }
