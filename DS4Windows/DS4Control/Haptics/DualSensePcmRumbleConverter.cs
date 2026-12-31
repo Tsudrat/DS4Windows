@@ -60,7 +60,11 @@ namespace DS4Windows.Haptics
         private readonly double[] previousCommand = new double[2];
         private readonly double[] motorModelSpeed = new double[2];
         private readonly double[] pendingMotorModelCommand = new double[2];
-        private readonly int[] offFrames = new int[2];
+        // A freshly constructed or reset converter represents a physically
+        // stationary motor, exactly like one that has been silent for two
+        // frames — initialize the off counters accordingly so the startup
+        // kick applies to the first signal either way.
+        private readonly int[] offFrames = new int[2] { 2, 2 };
         private readonly int[] startupFramesRemaining = new int[2];
 
         private readonly double attack;
@@ -192,7 +196,8 @@ namespace DS4Windows.Haptics
             ClearEnergyState();
             Array.Clear(previousCommand);
             Array.Clear(motorModelSpeed);
-            Array.Clear(offFrames);
+            offFrames[0] = 2;
+            offFrames[1] = 2;
             Array.Clear(startupFramesRemaining);
             Array.Clear(pendingMotorModelCommand);
             motorModelUpdatePending = false;
