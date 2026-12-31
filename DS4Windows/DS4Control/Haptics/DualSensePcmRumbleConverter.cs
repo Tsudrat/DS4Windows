@@ -49,6 +49,14 @@ namespace DS4Windows.Haptics
         private const int OwnerSwitchConfirmFrames = 4;
         private const int OwnerSilenceResetFrames = 12;
         private const double DirectionalReallocationStrength = 1.0;
+
+        // Perceptual equalization for the mismatched rotors: the light motor
+        // physically produces less perceptible force per command byte, and its
+        // weak and mid-range output under-reads the most. A lower gamma exponent
+        // lifts exactly that range (a 0.6 exponent boosts weak output ~20% while
+        // near-saturated output barely changes); equal to Gamma preserves the
+        // original behavior exactly.
+        private const double LightOutputGamma = Gamma;
         private const double DirectionalThreshold = 0.25;
         private const double DirectionalMinimumAmplitude = 0.02;
         private const double DirectionalSmoothingMs = 15.0;
@@ -653,7 +661,7 @@ namespace DS4Windows.Haptics
             }
 
             double normalized = Math.Min(1.0, Math.Max(0.0, value * Gain));
-            normalized = Math.Pow(normalized, Gamma);
+            normalized = Math.Pow(normalized, motor == 1 ? LightOutputGamma : Gamma);
             double floor = motor == 0 ? 0.105 : 0.085;
             double startup = motor == 0 ? 0.28 : 0.20;
             if (normalized > 0.0 && normalized < floor)
