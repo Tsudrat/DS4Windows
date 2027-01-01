@@ -6,11 +6,11 @@ For a first installation, download Setup, connect one controller, and check that
 
 ## What you need
 
-- **64-bit Windows.** Windows 11 is the starting point. If you use Windows 10, check which editions support the bundled .NET 10 runtime. [Windows 10 compatibility](development.md#net-10-compatibility)
+- **64-bit Windows.** Windows 11 is recommended. Users have also confirmed that DS4Windows runs on Windows 10 Home and Pro 22H2 (build 19045). [Windows and .NET compatibility](development.md#net-10-compatibility)
 - **A supported controller** and a data-capable USB cable or compatible Bluetooth adapter. [Controller compatibility](controller-compatibility.md)
-- **The Microsoft Visual C++ x64 runtime** and administrator permission to install or repair drivers. [Download the Visual C++ runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe)
+- **Administrator permission** to install or repair drivers.
 
-Both downloads include .NET, the matching VIIPER backend and the USB/IP driver used to create virtual controllers. HidHide and FakerInput are included as optional drivers. Install the Visual C++ runtime separately.
+Both downloads include .NET, the matching VIIPER (DS4Windows fork) build and the USB/IP driver used to create virtual controllers. Check the build under **Settings → Components**. The bundled USB/IP installer also installs the Microsoft Visual C++ x64 runtime when needed. If Setup reports missing runtime files on an existing USB/IP installation, repair the runtime and run DS4Windows Setup again. HidHide and FakerInput are included as optional drivers. [Download the Visual C++ runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe)
 
 ## Install
 
@@ -42,7 +42,17 @@ DS4Windows and its matching VIIPER copy are installed under `%ProgramFiles%\DS4W
 2. Open `DS4Windows.exe` from the extracted folder. Complete driver setup if prompted and restart Windows if requested.
 3. DS4Windows starts its bundled VIIPER when needed and can reuse a verified matching copy. If it reports a conflict, quit the other VIIPER instance from its tray icon and reopen DS4Windows.
 
-Launching the marked portable package leaves the installed copy’s startup tasks alone. **Settings → Components → Install / Repair VIIPER** restores the matching backend in the portable folder. Controller output pauses briefly during an active repair.
+If **Choose a save location** appears, select **AppData** for this Windows
+account or **Program folder** to keep profiles beside the EXE. Check the path
+shown for each option. A folder you cannot write to is unavailable. If both
+folders already contain settings, choosing one leaves the other intact.
+You can change this later in **Profiles → Settings & profiles**.
+
+Launching the marked portable package leaves the installed copy’s startup tasks alone. If you are keeping another DS4Windows copy, use a separate folder and check where each copy stores its settings before editing profiles. Exit one copy from its tray menu before starting the other. [Check the active settings location](user-guide.md#settings-and-profiles-location)
+
+Use [Controller/Driver Setup](user-guide.md#controllerdriver-setup) to check VIIPER and USB/IP. **Settings → Components → Install / Repair VIIPER** restores the matching backend in the portable folder. Controller output pauses during an active repair.
+
+If Repair detects a Citrix USB Monitor conflict, it asks for permission to disable Citrix generic USB redirection. This Citrix feature stays disabled after a restart. Decline if you rely on it. DS4Windows virtual output stays paused. If you approve the change, restart Windows when prompted, reopen the same portable copy and select **Install / Repair VIIPER** again to finish USB/IP setup.
 
 ## Connect and choose a profile
 
@@ -50,13 +60,15 @@ Launching the marked portable package leaves the installed copy’s startup task
 2. **Enable its family if prompted.** Open **Settings → Controllers → Device Options** and check the matching controller. Moonlight / Sunshine virtual input has a separate switch. Supported devices with additional drivers, such as DualShock 3, still need their own setup. [Physical controller requirements](controller-compatibility.md)
 3. **Select a profile.** In **Controllers → Active Profile**, choose **Default** for the first test if it is available. If the list is empty, create a profile under **Profiles** and then select it.
 4. **Choose the controller your game should see.** On **Overview**, use **Emulated controller**. Xbox 360 is a starting point for games that support XInput. If the game supports PlayStation features, check its supported output before choosing DualShock 4 or DualSense. [Choose an output](controller-compatibility.md#choose-the-controller-the-game-should-see)
-5. **Check the output before launching the game.** Open **Overview → Controller info → Emulated controller** to check which device is active. To test input, press <kbd>Win</kbd> + <kbd>R</kbd>, enter `joy.cpl`, and open **Properties** for the virtual controller if it is listed. Move a stick and press a button. For Xbox output, you can also use the [built-in XInput test](user-guide.md#xinput-controller-test). If you changed emulation with the game open, restart it.
+5. **Check the output before launching the game.** Open **Overview → Controller info → Emulated controller** to check which device is active. To test input, press <kbd>Win</kbd> + <kbd>R</kbd>, enter `joy.cpl`, and open **Properties** for the virtual controller if it is listed. Move a stick and press a button. You can also use the built-in [Controller tester](user-guide.md#controller-tester) for XInput and Windows HID devices. If you changed emulation with the game open, restart it.
 
-For **Switch 2 Pro** or Nintendo’s official **GameCube Controller for Switch 2**, use USB or the Bluetooth discovery and association controls under **Settings → Controllers**. Pair **Joy-Con 2** through those controls too. In **Controllers**, use **Link/Unlink** or automatic pairing for opposite-side Joy-Cons of the same generation. Choose an upright or sideways orientation for a single Joy-Con. [Nintendo connection and pairing](nintendo-options.md#connect-and-pair)
+Playing with **five to eight controllers**? [Set up local multiplayer](user-guide.md#local-multiplayer-with-up-to-eight-controllers) before starting the game. Check that the game supports that many local players and accepts controllers beyond the four XInput positions.
+
+For **Switch 2 Pro** or Nintendo’s official **GameCube Controller for Switch 2**, use USB or enable **Switch 2 Bluetooth discovery** at first launch or in **Settings → Controllers → Device Options**. Discovery is off by default. Pair **Joy-Con 2** through the same Bluetooth controls. In **Controllers**, use **Link/Unlink** or automatic pairing for opposite-side Joy-Cons of the same generation. Choose an upright or sideways orientation for a single Joy-Con. [Nintendo connection and pairing](nintendo-options.md#connect-and-pair)
 
 To enable detected physical controller families as they connect, turn on **Automatically enable controller support** in **Settings → Controllers** or **Device Options**. It starts off, and families you manually disable stay disabled.
 
-Once the first game works, use **Auto Profiles** to select profiles by game. For native DualSense haptics, use **DualSense** output with a game that supports it, enable controller audio or speaker support, and check for overlapping Steam Input. [Controller audio](controller-audio.md) · [Profile Editor](profile-editor.md) · [Generic Joystick for DirectInput and WinMM](directinput-preview-guide.md)
+Once the first game works, use **Auto Profiles** to select profiles by game. For native DualSense haptics, choose **DualSense** output in a supported game and keep the matching virtual playback device enabled in Windows. [Native DualSense feedback](controller-audio.md#native-dualsense-feedback) · [Profile Editor](profile-editor.md) · [Generic Joystick for DirectInput and WinMM](directinput-preview-guide.md)
 
 ## Update without losing your profiles
 
@@ -65,7 +77,7 @@ For a routine update, back up profiles and settings, then use **Settings → Upd
 If you update manually, close games, DS4Windows and VIIPER first.
 
 - **Installed.** Run the new release’s Setup EXE. It keeps your profiles and settings.
-- **Portable.** Extract the complete new ZIP over the packaged files in the current portable folder. Keep your profiles, settings and `portable-data`. Leave the replacement app, dependency and backend files in place.
+- **Portable.** Extract the complete new ZIP over the packaged files in the current portable folder. Keep your profiles, settings and `portable-data`. Leave the replacement app, dependency and backend files in place. On the next launch, DS4Windows removes a leftover `DS4Windows.dll` beside the EXE if it matches the current copy or a verified portable release from before 5.0.81. It keeps the active `Runtime/DS4Windows.dll` and leaves unrecognised copies alone.
 
 Settings may be in `%APPDATA%\DS4Windows` or beside the application. Check both before removing an old portable folder. If a portable update reports an interrupted transaction, follow the recovery steps and keep the journal named in the error. [Portable update recovery](troubleshooting.md#a-portable-update-reports-an-interrupted-transaction)
 
@@ -73,15 +85,21 @@ Settings may be in `%APPDATA%\DS4Windows` or beside the application. Check both 
 
 ### Moving from another fork
 
-1. **Back up profiles and settings.** Check `%APPDATA%\DS4Windows` and the old application folder, including any `portable-data` folder.
-2. **Stop the old copy.** Disable its startup entry, close games, and exit DS4Windows and VIIPER from their tray menus. Remove shortcuts that still launch the old copy.
-3. **Start with fresh program files.** Uninstall an installed fork through Windows **Installed apps**. Keep an old portable copy as a backup and extract the new one into a separate folder.
-4. **Install the matching backend and drivers.** Use this fork’s Setup EXE or complete the driver prompts from the portable copy. Follow any USB/IP restart instructions below.
-5. **Test with fresh settings.** A fresh app folder can still load settings from `%APPDATA%\DS4Windows`. If it does, close the app and rename that settings folder to keep it as a backup. Leave the old portable settings with their backup.
-6. **Restore individual profiles first.** Copy the individual XML files from the backup’s `Profiles` folder. `Profiles.xml` at the root stores application settings. Recreate linked profiles, Auto Profiles and permanent Output Slots assignments as needed. Test after each change.
-7. **Test each controller alone, then together.** If you use Joy-Cons, try connecting them after another controller is active. Enable startup for the new copy once setup works.
+If you use **Ryochan7’s DS4Windows 3.3.3 with ViGEmBus**, you can try this fork
+with a copy of your profiles. This fork uses its bundled VIIPER and USB/IP
+for virtual controllers. You can leave ViGEmBus installed for your old copy.
 
-Keep the old program files and driver installers in the backup folder. Reuse the new package’s matching app, updater and backend.
+1. **Close the old copy and back up the whole data folder.** Disable its startup entry, close your games and exit DS4Windows from the tray. If you used AppData, press <kbd>Win</kbd> + <kbd>R</kbd> and enter `%APPDATA%\DS4Windows`. If you used the program folder, look beside the old `DS4Windows.exe`. Copy the folder containing `Profiles` and `Actions.xml` to a separate backup location. Include `Auto Profiles.xml` and `LinkedProfiles.xml` if present.
+2. **Keep the two copies separate.** A new program folder can still use the same AppData. If the old copy uses AppData, rename that folder to a unique backup name while both apps are closed, before starting the new copy. Extract the [portable ZIP](#portable-zip) into a new writable folder and choose **Program folder** when prompted to keep test settings beside the new EXE. For an installed copy, use Setup and let it create fresh AppData. Check the active folder under **Profiles > Settings & profiles** before importing.
+3. **Set up virtual controllers.** Complete any driver prompts and restart Windows if requested. Exit any other running VIIPER copy. Use the backend supplied with this fork.
+4. **Open Profiles > Migrate** and select the backup folder that contains `Profiles`. Choose **Preview**, review conflicts, macros and programs, then select **Import** only if you trust the files. [What gets migrated and how conflicts are handled](profile-editor.md#migrate-a-folder)
+5. **Check the result.** Select the imported profile in **Controllers**, check **Profile Editor > Special Actions** and test one controller before trying several. Check game rules in **Auto Profiles** and set up permanent **Output Slots** separately if needed. Enable startup for the new copy once you are happy with it.
+
+Already copied the XML files? Check **Profiles > Missing actions** and follow
+[the individual import steps](profile-editor.md#import-or-copy-profiles-individually).
+To go back, exit the new copy first. If you renamed the old AppData folder,
+move any new settings aside before restoring the old folder’s original name.
+Run only one copy at a time.
 
 #### Existing USB/IP drivers
 

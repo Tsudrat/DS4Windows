@@ -7,6 +7,198 @@ archives, checksums, and build records are available on [Releases](https://githu
 
 ## Released
 
+### [5.0.123](https://github.com/Pav-Osmolski/DS4Windows/releases/tag/5.0.123) - 2026-12-30
+
+- **Prevent USB/IP application errors when restarting Windows.** DS4Windows stops launching USB/IP commands when Windows ends the session. Normal Stop, Restart and Exit still clean up virtual controllers. Thanks to [@2mg](https://github.com/2mg) for [reporting the restart error in #166](https://github.com/Pav-Osmolski/DS4Windows/issues/166#issuecomment-8186069298).
+- **Scroll through long logs more smoothly.** The Log page draws highlighted messages more efficiently and avoids repeatedly resizing the Data column as you scroll. All six colour palettes and Standard benefit. Copy Text and Export still use the original plain text.
+
+See [DS4Windows PR #255](https://github.com/Pav-Osmolski/DS4Windows/pull/255). This release bundles [VIIPER (DS4Windows fork) 0.1.26](https://github.com/Pav-Osmolski/VIIPER/releases/tag/v0.1.26). Use the backend included with DS4Windows.
+
+### [5.0.122](https://github.com/Pav-Osmolski/DS4Windows/releases/tag/5.0.122) - 2026-12-30
+
+- **More responsive DualSense and DualSense Edge feedback over Bluetooth.** DS4Windows gives controller audio priority when a packet is due and keeps grip haptics moving during brief gaps in the speaker stream. In **Settings → Controllers → [DualSense Bluetooth latency](docs/controller-audio.md#dualsense-bluetooth-latency)**, **Auto** adjusts each pad independently. It starts at buffer level **64**, can drop to **48** for haptics alone and stays at **64** or higher while controller audio streaming is enabled, even during pauses. Try **80** if audio skips. Thanks to [@Julinkk](https://github.com/Julinkk) for reporting the delay in [#164](https://github.com/Pav-Osmolski/DS4Windows/issues/164), sharing captures and reproducing it on a second PC.
+- **Recover from double input without closing the game.** With automatic HidHide management and reconnect protection enabled, DS4Windows can hide previously verified Bluetooth DualShock 4, DualSense and DualSense Edge controllers earlier. Use **Restart** when available to refresh the virtual controller while keeping the physical pad hidden. **Stop** and exit still release the hiding rules. If a game keeps the physical DualSense open, follow the [Disconnect controller instructions](docs/troubleshooting.md#game-freezes-after-a-virtual-controller-reconnect). DS4Windows checks the game’s access again before disconnecting.
+- **Restored short hits with DualShock 4 output.** Brief rumble effects could be lost when **Minimum pulse** or **Fade-out** was enabled. Thanks to [@God-damnit-all](https://github.com/God-damnit-all) for testing the [rumble response](docs/profile-editor.md#rumble-response) fix and confirming weak effect boost works again in [#244](https://github.com/Pav-Osmolski/DS4Windows/issues/244).
+- **Two new profile options, both off by default.** [Vertical assist](docs/profile-editor.md#vertical-assist) reduces accidental turns when aiming a stick up or down. [Button priority](docs/profile-editor.md#button-priority) lets the first of two physical buttons or triggers take precedence until released. A separate macro can still send both outputs together. Thanks to [@God-damnit-all](https://github.com/God-damnit-all) for both ideas in [#245](https://github.com/Pav-Osmolski/DS4Windows/discussions/245) and [#251](https://github.com/Pav-Osmolski/DS4Windows/discussions/251).
+- **Switch 2 Bluetooth discovery is optional.** Turn it on at first launch or under **Settings → Controllers → Device Options**. It’s off by default and keeps your saved choice. When enabled, discovery waits for Windows Bluetooth to turn on. USB support stays available. Thanks to [@bkoelman](https://github.com/bkoelman) for reporting the startup warning in [#249](https://github.com/Pav-Osmolski/DS4Windows/issues/249).
+- Recognise wired Switch 2 Pro Controllers with USB revision `0101` as well as `0201`. Thanks to [@CODE-LA-LI-LU-LE-LO](https://github.com/CODE-LA-LI-LU-LE-LO) for identifying the revision check in [upstream #164](https://github.com/hbashton/DS4Windows/issues/164).
+- **See when controller audio is enabled.** Overview and Controllers show speaker and microphone icons. The microphone changes colour during active forwarding. **About → Check for Updates** opens the existing update check. Thanks to [@2mg](https://github.com/2mg) for the microphone indicator and update shortcut suggestions in [#166](https://github.com/Pav-Osmolski/DS4Windows/issues/166#issuecomment-7495177127).
+- **Log → Capture tools** offers gameplay timing captures and a separate timed vibration test. Six colour palettes highlight values, paths and status changes. DS4Windows remembers the palette for each app theme. Choose **Standard** for the original look. Copies, exports and saved logs stay plain text.
+- Show charging status on both battery icons, sharpen the Bluetooth symbol, align page margins and clarify the first-run save location choices. Choosing one location keeps files in the other.
+- When [updating a portable copy](docs/getting-started.md#update-without-losing-your-profiles), remove a leftover `DS4Windows.dll` beside the launcher only after verifying the active `Runtime` copy and matching the old file to a known build or an exact duplicate. Unknown or modified files stay in place.
+
+See [DS4Windows PR #248](https://github.com/Pav-Osmolski/DS4Windows/pull/248) and [VIIPER PR #23](https://github.com/Pav-Osmolski/VIIPER/pull/23). This release bundles [VIIPER (DS4Windows fork) 0.1.26](https://github.com/Pav-Osmolski/VIIPER/releases/tag/v0.1.26). Use the backend included with DS4Windows.
+
+### [5.0.121](https://github.com/Pav-Osmolski/DS4Windows/releases/tag/5.0.121) - 2026-12-25
+
+- **Make short hits easier to feel.** Open **Profile Editor → Advanced → Feedback → [Rumble response](docs/profile-editor.md#rumble-response)** to boost weak effects, set a minimum pulse duration and adjust fade-out. Try **Test a weak hit** before saving. All three settings default to zero. Thanks to [@God-damnit-all](https://github.com/God-damnit-all) for suggesting this in [#244](https://github.com/Pav-Osmolski/DS4Windows/issues/244).
+- **Straight custom curves now match Linear on both sticks.** [High precision for custom curves](docs/profile-editor.md#custom-stick-curves) is optional for other curves. The curve editor now identifies the Enhanced Precision example as an approximation. Thanks to [@Pejochan](https://github.com/Pejochan) for the side-by-side comparisons in [#246](https://github.com/Pav-Osmolski/DS4Windows/issues/246).
+- Centred the Button mappings heading and description alongside the live preview and view buttons. Restored the degree symbols in stick and touchpad settings and the arrow in the touchpad output hint.
+
+See [PR #247](https://github.com/Pav-Osmolski/DS4Windows/pull/247). This release bundles [VIIPER (DS4Windows fork) 0.1.25](https://github.com/Pav-Osmolski/VIIPER/releases/tag/v0.1.25). Use the backend included with DS4Windows.
+
+### [5.0.120](https://github.com/Pav-Osmolski/DS4Windows/releases/tag/5.0.120) - 2026-12-23
+
+- **Aim up and down with a DualShock 3 in DsHidMini DS4W mode.** Enable **Profile Editor > Gyro > DualShock 3 motion > Estimate pitch and roll**. Both DS4W and SXS use the same [motion smoothing settings](docs/profile-editor.md#dualshock-3-motion) and preserve measured yaw. Thanks to [@eVenent](https://github.com/eVenent) for comparing the two modes in [#240](https://github.com/Pav-Osmolski/DS4Windows/issues/240).
+
+See [PR #242](https://github.com/Pav-Osmolski/DS4Windows/pull/242). This release bundles [VIIPER (DS4Windows fork) 0.1.25](https://github.com/Pav-Osmolski/VIIPER/releases/tag/v0.1.25). Use the backend included with DS4Windows.
+
+### [5.0.119](https://github.com/Pav-Osmolski/DS4Windows/releases/tag/5.0.119) - 2026-12-23
+
+- **Browse button mappings in List or Tiles view.** Choose a view beside **Show live preview** in the Profile Editor. Tiles fit the available width in equal columns. List remains the default. Switching views keeps your selection, and DS4Windows remembers your choice across profiles and restarts.
+- Keep the controller selector clear of the heading in narrow windows, align wrapped Profile Editor buttons and use the compact scrollbar in both mapping views.
+- Refresh 18 [screenshots](docs/screenshots.md) and update the [Button Mapping guide](docs/profile-editor.md#button-mapping).
+
+See [PR #237](https://github.com/Pav-Osmolski/DS4Windows/pull/237). This release bundles [VIIPER (DS4Windows fork) 0.1.25](https://github.com/Pav-Osmolski/VIIPER/releases/tag/v0.1.25). Use the backend included with DS4Windows.
+
+### [5.0.118](https://github.com/Pav-Osmolski/DS4Windows/releases/tag/5.0.118) - 2026-12-23
+
+- **Keep Audio Haptics working when a game stops rumble.** DualSense and DualSense Edge over USB and Bluetooth can return to audio-driven vibration even if the game repeatedly sends zero-strength rumble. Use **Mix** to keep active game rumble or **Replace** to prioritise Audio Haptics. Thanks to [u/hecatonchires266](https://www.reddit.com/user/hecatonchires266/) for comparing emulation modes across several games.
+- **Repair USB/IP when a driver service is missing.** Setup recognises both valid display names for the same usbip-win2 version while still checking the publisher, version and installation path. Follow any restart prompt and run Setup again to finish the repair. Thanks to [u/Forward-Hand-7254](https://www.reddit.com/user/Forward-Hand-7254/) for both installer logs.
+- Explain recognised VIIPER and USB/IP setup failures with recovery steps. If the cause is unclear, Setup reports the last known step and helps you collect diagnostics.
+- **Check Bluetooth speaker volume before playing battery alerts.** DualShock 4, DualSense and DualSense Edge users now get guidance when the speaker is silent. Muting only the microphone leaves speaker alerts available. Thanks to [u/Royal-Engineering614](https://www.reddit.com/user/Royal-Engineering614/) for reporting silent previews and sharing a log.
+
+See the [audio guide](docs/controller-audio.md), [USB/IP repair guide](docs/usbip-upgrade.md), [battery alert settings](docs/user-guide.md#battery-alerts) and [PR #236](https://github.com/Pav-Osmolski/DS4Windows/pull/236). This release bundles [VIIPER (DS4Windows fork) 0.1.25](https://github.com/Pav-Osmolski/VIIPER/releases/tag/v0.1.25). Use the backend included with DS4Windows.
+
+### [5.0.117](https://github.com/Pav-Osmolski/DS4Windows/releases/tag/5.0.117) - 2026-12-22
+
+- **Recover Audio Haptics after a Windows playback reset.** DS4Windows retries the matching wired DualSense or DualSense Edge. **System audio** follows the default output, including software mixers. **Game Audio** waits for the assigned virtual device. Thanks to [u/hecatonchires266](https://www.reddit.com/user/hecatonchires266/) for the follow-up log with Boom Audio.
+- **Keep the controller microphone available across profile switches.** With forwarding enabled in both profiles, switching between keyboard/mouse and Xbox or Switch emulation can keep the same recording device. Turning forwarding off stops microphone audio even if a recording app keeps the device open. Thanks to [u/WingQWERTY](https://www.reddit.com/user/WingQWERTY/) for tracking down the switch that triggered the dropout.
+- Correct reversed horizontal gyro aiming on physical DualShock 3 controllers in calibrated DsHidMini SXS mode (3.15 and later). If you inverted horizontal aiming as a workaround, try removing that inversion. Thanks to [@eVenent](https://github.com/eVenent) for comparing input modes in [#234](https://github.com/Pav-Osmolski/DS4Windows/issues/234).
+- Show one floating banner at a time. Warnings help you check a failed virtual controller, review HidHide protection, recover hidden controllers, correct an Auto Profiles rule or work around the four-controller XInput limit. Completed driver setup and repair messages disappear after five seconds.
+- Announce an automatic profile switch or return to the default profile only after it succeeds. Add explanations for stick response curves, outer-stick actions, stick calibration, touchpad movement and button activation in all supported languages.
+
+See the [controller audio guide](docs/controller-audio.md), [DualShock 3 motion guide](docs/profile-editor.md#dualshock-3-motion) and [PR #235](https://github.com/Pav-Osmolski/DS4Windows/pull/235). This release bundles [VIIPER (DS4Windows fork) 0.1.25](https://github.com/Pav-Osmolski/VIIPER/releases/tag/v0.1.25). Use the backend included with DS4Windows.
+
+### [5.0.116](https://github.com/Pav-Osmolski/DS4Windows/releases/tag/5.0.116) - 2026-12-21
+
+- **Restore controller audio from DS4Windows.** If Windows has disabled a device your active profile needs, choose **Enable audio device** on **Overview**, **Audio Haptics** or **Profile Editor > Advanced > Audio**. A wired DualSense or DualSense Edge needs its physical four-channel playback device for Audio Haptics, even with Xbox emulation. Thanks to [u/hecatonchires266](https://www.reddit.com/user/hecatonchires266/) for sharing the log that helped us track this down.
+- DS4Windows identifies the affected controller and checks its playback and recording devices. **Enable microphone** asks for confirmation. If a device is missing, disconnected or ambiguous, the notice helps you check Windows Sound. DS4Windows retries the audio connection when the device becomes available and reduces repeated log warnings.
+- Floating banners now fade in and out when Windows animations are enabled. **Customize Overview** uses the compact scrollbar.
+
+See the [audio recovery guide](docs/controller-audio.md#recover-a-disabled-controller-audio-device) and [PR #233](https://github.com/Pav-Osmolski/DS4Windows/pull/233). This release bundles [VIIPER (DS4Windows fork) 0.1.25](https://github.com/Pav-Osmolski/VIIPER/releases/tag/v0.1.25). Use the backend included with DS4Windows.
+
+### [5.0.115](https://github.com/Pav-Osmolski/DS4Windows/releases/tag/5.0.115) - 2026-12-21
+
+- **Bring up to eight controllers to local multiplayer.** In **Settings > Controllers > Local multiplayer**, enable **Choose outputs by input slot**. For a game that accepts both types, try **Xbox 360** for inputs 1–4 and **DualShock 4** for 5–8. Press **Stop**, then **Start**. Your saved profiles stay intact and disabled virtual outputs stay off.
+- **XInput still has four slots.** Games need to accept additional controllers through another input method and support that many local players. Check each pad under **Settings > Updates & tools > Controller tester**. The new **Windows HID** tab can show devices beyond the four XInput positions.
+- Send motion from inputs 5–8 through an optional second UDP server. Each server has its own four pad numbers. The usual server keeps running if the second port is busy.
+- The sidebar now keeps as many as four whole controller cards visible while giving Navigation priority. Navigation and **Device Options** use the compact scrollbar, and both controller lists scroll by whole cards.
+- Renamed **Copycat** to **Third-party DS4 compatibility** in **Device Options**. Try it if a third-party DualShock 4 responds to buttons but ignores rumble or lightbar changes. It disables flash commands and Bluetooth audio for that controller.
+
+See the [local multiplayer guide](docs/user-guide.md#local-multiplayer-with-up-to-eight-controllers) and [PR #232](https://github.com/Pav-Osmolski/DS4Windows/pull/232). This release bundles [VIIPER (DS4Windows fork) 0.1.25](https://github.com/Pav-Osmolski/VIIPER/releases/tag/v0.1.25). Use the backend included with DS4Windows.
+
+### [5.0.114](https://github.com/Pav-Osmolski/DS4Windows/releases/tag/5.0.114) - 2026-12-21
+
+- DS4Windows now clears active flash timings on a connected DualShock 4 when you press **Stop** or exit from the system tray. You can keep your chosen colour without first setting it to black. Thanks to [u/soxed](https://www.reddit.com/user/soxed/) for reporting that the lightbar kept flashing after exit.
+- For a steady colour at low battery, go to **Profile Editor > Lightbar > Battery alert**, clear **Enable battery alert** and save. DS4Windows remembers your threshold if you turn the alert back on. Missing or invalid battery readings no longer trigger the alert.
+- The DualShock 4 lightbar now responds to requests to start and stop flashing while audio streams to the controller speaker over Bluetooth.
+- Strengthened tests for controller cleanup, virtual audio outputs and DualShock 3 pressure-sensitive buttons. Battery and gyro tests now simulate elapsed time to reduce waiting.
+
+This release bundles [VIIPER (DS4Windows fork) 0.1.25](https://github.com/Pav-Osmolski/VIIPER/releases/tag/v0.1.25). Use the backend included with DS4Windows. See [PR #231](https://github.com/Pav-Osmolski/DS4Windows/pull/231).
+
+### [5.0.113](https://github.com/Pav-Osmolski/DS4Windows/releases/tag/5.0.113) - 2026-12-21
+
+- A special thank-you to [@WadyJorge](https://github.com/WadyJorge) for your first contribution to DS4Windows! You went through more than 2,100 Brazilian Portuguese strings, made the instructions match the controls people see on screen and restored missing program and profile names in Special Actions. I really appreciate the care you put into [PR #229](https://github.com/Pav-Osmolski/DS4Windows/pull/229). Muito obrigado! 🇧🇷
+- In **Profile Editor > Special Actions**, select **Show enabled only** to see what’s active for the current profile. Click **Enabled** to sort enabled actions first, click again for disabled actions first, then once more to restore your saved order. Sorting leaves the order in which actions run unchanged. Thanks to [u/MusicInTheAir55](https://www.reddit.com/user/MusicInTheAir55/) for suggesting both improvements.
+- Fixed a Bluetooth microphone issue on DualSense and DualSense Edge. If the microphone went silent after reconnecting, you should no longer need to switch it off and back on in the profile. Thanks to [u/WingQWERTY](https://www.reddit.com/user/WingQWERTY/) for testing in Windows Sound settings and sharing the log.
+- Fixed missing controller addresses, program names, profile names and other values in translated messages. Corrected filenames, spacing and VIIPER repair instructions across the language packs. Automated checks now cover all 24 languages to catch these mistakes before release.
+
+This release bundles [VIIPER (DS4Windows fork) 0.1.25](https://github.com/Pav-Osmolski/VIIPER/releases/tag/v0.1.25). Use the backend included with DS4Windows. See [PR #230](https://github.com/Pav-Osmolski/DS4Windows/pull/230).
+
+### [5.0.112](https://github.com/Pav-Osmolski/DS4Windows/releases/tag/5.0.112) - 2026-12-20
+
+- Open **Profiles > Migrate** to preview profiles, Special Actions, Auto Profiles and controller links from an older DS4Windows data folder. The assistant keeps existing profiles and actions, renames conflicting copies and updates their incoming references. Controller settings and selected window and notification preferences are optional.
+- Copied an old profile before bringing over its actions? The Profiles page now flags missing actions. Choose **Details** to see which profiles need them, then **Import actions** to load the old `Actions.xml`. Saving a profile keeps its missing assignments. Thanks to [u/MusicInTheAir55](https://www.reddit.com/user/MusicInTheAir55/) for reporting the lost assignments when moving from Ryochan7.
+- The profile list refreshes when you add, edit, rename or remove XML files outside DS4Windows. Before rewriting a recognised legacy profile, DS4Windows saves a copy under `Backups/Legacy Profiles`.
+- Special Actions rows now stay the same height. Hover over shortened text to read it in full. Thanks to [u/MusicInTheAir55](https://www.reddit.com/user/MusicInTheAir55/) for suggesting this improvement.
+
+This release bundles [VIIPER (DS4Windows fork) 0.1.25](https://github.com/Pav-Osmolski/VIIPER/releases/tag/v0.1.25). Use the backend included with DS4Windows. See [PR #228](https://github.com/Pav-Osmolski/DS4Windows/pull/228).
+
+### [5.0.111](https://github.com/Pav-Osmolski/DS4Windows/releases/tag/5.0.111) - 2026-12-20
+
+- In **Profiles**, select a profile and choose **Compare** to see what differs from another saved profile or from **Factory defaults**. Search by setting or value and copy the differences you see. **Find duplicates** checks all saved profiles and shows known uses, so you can review matches before deciding what to keep. Thanks to [@pawrequest](https://github.com/pawrequest) for the idea in [#225](https://github.com/Pav-Osmolski/DS4Windows/issues/225).
+- Scroll the Profiles page with the mouse wheel over a profile in Tiles, List or Details. The toolbar now uses **Import** and **Export**, with tooltips for all eight actions.
+- DualShock 3 **Motion smoothing** now defaults to **120 ms** for new profiles and when reset. Existing saved values stay unchanged. Thanks to [@eVenent](https://github.com/eVenent) for testing both settings and recommending 120 ms in [#222](https://github.com/Pav-Osmolski/DS4Windows/issues/222).
+- In **Profile Editor → Axis Config**, the stick and motion plots use two equal-sized squares for input and output. A grey edge keeps the output visible when they overlap. Thanks to [@cyanojar](https://github.com/cyanojar) for the comparison and suggestion in [#223](https://github.com/Pav-Osmolski/DS4Windows/issues/223). **Show controller readings** is centred beside the tabs and remembers your choice across profiles and restarts.
+
+This release bundles [VIIPER (DS4Windows fork) 0.1.25](https://github.com/Pav-Osmolski/VIIPER/releases/tag/v0.1.25). See [PR #227](https://github.com/Pav-Osmolski/DS4Windows/pull/227).
+
+### [5.0.110](https://github.com/Pav-Osmolski/DS4Windows/releases/tag/5.0.110) - 2026-12-20
+
+- In **Profile Editor → Gyro → DualShock 3 motion**, enable **Estimate pitch and roll** to smooth out small movements while aiming. Adjust **Motion smoothing** from 0 to 250 ms per profile. The default is 100 ms. **Reduce smoothing during fast movements** is on by default so quick turns stay responsive. Measured yaw is unchanged. Thanks to [@eVenent](https://github.com/eVenent) for describing the choppiness during sustained aiming in [#222](https://github.com/Pav-Osmolski/DS4Windows/issues/222).
+- **Show controller readings** now follows the selected **Axis Config** tab. Compare physical input and processed output on separate trigger bars, see both markers even when they overlap, and check motion readings together. DualShock 3 users can also preview pressure scaling. Overview and Button Mapping now label their previews as physical input. Thanks to [@cyanojar](https://github.com/cyanojar) for the detailed examples and layout suggestions in [#223](https://github.com/Pav-Osmolski/DS4Windows/issues/223).
+- Update the microphone mute light immediately on DualSense and DualSense Edge over Bluetooth, even when controller audio is idle. Thanks to [u/WingQWERTY](https://www.reddit.com/user/WingQWERTY/) for confirming that Windows muted the mic correctly while the light stayed stuck until reconnecting.
+
+This release bundles [VIIPER (DS4Windows fork) 0.1.25](https://github.com/Pav-Osmolski/VIIPER/releases/tag/v0.1.25). See [PR #224](https://github.com/Pav-Osmolski/DS4Windows/pull/224).
+
+### [5.0.109](https://github.com/Pav-Osmolski/DS4Windows/releases/tag/5.0.109) - 2026-12-19
+
+- Recognize both `ctxusbm.sys` and `ctxusbmon.sys` as Citrix USB Monitor drivers while preserving the USB/IP conflict check. The portable **Install / Repair VIIPER** button now handles the Citrix conflict and missing USB/IP driver, with explicit instructions for continuing after a restart. Thanks to [@God-damnit-all](https://github.com/God-damnit-all) for the driver details and for testing the portable repair in [#220](https://github.com/Pav-Osmolski/DS4Windows/issues/220).
+- Add **Automatically reopen DS4Windows after an update** for installed copies. Enable it in **Settings > Updates & tools > Updates** to skip the final **Finish** click after a successful in-app update. Thanks to [u/KirkyV](https://www.reddit.com/user/KirkyV/) for explaining how that extra click interrupts controller-based input.
+
+This release bundles [VIIPER (DS4Windows fork) 0.1.25](https://github.com/Pav-Osmolski/VIIPER/releases/tag/v0.1.25). Automatic reopening uses [DS4Updater 2.0.13](https://github.com/Pav-Osmolski/DS4Updater/releases/tag/v2.0.13). See [PR #221](https://github.com/Pav-Osmolski/DS4Windows/pull/221).
+
+### [5.0.105](https://github.com/Pav-Osmolski/DS4Windows/releases/tag/5.0.105) - 2026-12-19
+
+- Update DualSense and DualSense Edge lightbar colours over Bluetooth even when controller audio is idle. The profile sliders and custom colour picker now update the lightbar with Xbox and other emulated outputs. Thanks to [@vipsnt8-commits](https://github.com/vipsnt8-commits) and [@argonik33-coder](https://github.com/argonik33-coder) for the report and the Bluetooth and USB comparisons in [#216](https://github.com/Pav-Osmolski/DS4Windows/issues/216).
+- Make axial and radial stick anti-deadzones symmetric around centre. Apply built-in and custom output curves to the travel above the anti-deadzone. Thanks to [@Pejochan](https://github.com/Pejochan) for the reproduction steps in [#217](https://github.com/Pav-Osmolski/DS4Windows/issues/217) and [#218](https://github.com/Pav-Osmolski/DS4Windows/issues/218).
+- Show the exact bundled backend build in **Settings > Components** and the DS4Windows log. Thanks to [@Alia5](https://github.com/Alia5) for suggesting clearer identification.
+- Preserve device and connection fields in VIIPER's coloured console logs. Thanks to [@Alia5](https://github.com/Alia5) for the [upstream fix](https://github.com/Alia5/VIIPER/commit/642c8a3dea3e7b2b3320a6df451edec0692f9c96).
+
+This release bundles [VIIPER (DS4Windows fork) 0.1.25](https://github.com/Pav-Osmolski/VIIPER/releases/tag/v0.1.25). Use the backend included with the DS4Windows download. See [PR #219](https://github.com/Pav-Osmolski/DS4Windows/pull/219).
+
+### [5.0.104](https://github.com/Pav-Osmolski/DS4Windows/releases/tag/5.0.104) - 2026-12-18
+
+- Improve recovery after a controller feedback stall by skipping delayed audio and haptics on supported paths and resuming with current feedback. **Skip delayed controller audio and haptics** is on by default under **Settings > Controllers > Connection and device options**. Turn it off to retain queued feedback after a stall.
+- Verify the installed VIIPER backend through live connections to both local ports. Setup also installs the bundled Visual C++ runtime for USB/IP and repairs pending startup tasks even when VIIPER is already running. Thanks to [u/Unlucky-Layer5689](https://www.reddit.com/user/Unlucky-Layer5689/) for testing and sharing setup diagnostics.
+- Help setup recover from recognized Nexus startup conflicts. With your approval, setup pauses the conflicting launch entries and saves a backup so they can be restored.
+- Add `touchupper` and `touchmulti` to OSC touchpad controls. Mapped presses can run profile bindings and macros. Thanks to [@LostYellowGamer](https://github.com/LostYellowGamer) for the request in [#214](https://github.com/Pav-Osmolski/DS4Windows/issues/214).
+- Bring the First Launch controller list in line with Device Options, including GameCube and Moonlight / Sunshine. Both windows link to DsHidMini from the DualShock 3 entry.
+- Show one themed tray tooltip and give update check failures a readable message. Detailed update errors are available in the log file.
+
+This release bundles [VIIPER 0.1.24](https://github.com/Pav-Osmolski/VIIPER/releases/tag/v0.1.24). See [PR #215](https://github.com/Pav-Osmolski/DS4Windows/pull/215).
+
+### [5.0.103](https://github.com/Pav-Osmolski/DS4Windows/releases/tag/5.0.103) - 2026-12-17
+
+- Correct the motor order when converting DualSense haptics to DualShock 4 rumble. Low-frequency feedback goes to the heavy left motor and higher-frequency feedback goes to the light right motor. Thanks to [@Tsudrat](https://github.com/Tsudrat) for the fix and regression tests in [#210](https://github.com/Pav-Osmolski/DS4Windows/pull/210).
+- Add OSC left and right touchpad clicks. Local mapped presses can run profile bindings and macros. Thanks to [@LostYellowGamer](https://github.com/LostYellowGamer) for requesting this in [#207](https://github.com/Pav-Osmolski/DS4Windows/issues/207).
+- Reduce background audio work on Bluetooth DualSense controllers when speaker streaming and Audio Haptics are off and the virtual audio device is a companion. Also remove idle polling from the shared VIIPER speaker worker. Thanks to [@jusseppe88](https://github.com/jusseppe88) for comparing one- and four-controller setups in [#209](https://github.com/Pav-Osmolski/DS4Windows/issues/209).
+- Keep the display and PC awake during physical controller activity. Windows can resume its normal idle policy five seconds after the last input or when DS4Windows stops the controller service. Thanks to [@IdanHero](https://github.com/IdanHero) for reporting the problem in [#211](https://github.com/Pav-Osmolski/DS4Windows/issues/211).
+- Clear abandoned HidHide lease files on startup and automatically remove new leases when their handles close. Active leases and recovery records are preserved. See [#212](https://github.com/Pav-Osmolski/DS4Windows/pull/212).
+
+This release bundles [VIIPER 0.1.23](https://github.com/Pav-Osmolski/VIIPER/releases/tag/v0.1.23).
+
+### [5.0.102](https://github.com/Pav-Osmolski/DS4Windows/releases/tag/5.0.102) - 2026-12-15
+
+- Use keyboard keys, including F1 to F24, as Special Action triggers and unload triggers. Combine a key with a controller button to target that controller. Thanks to [@LostYellowGamer](https://github.com/LostYellowGamer) for requesting F-key triggers to switch profiles in [#198](https://github.com/Pav-Osmolski/DS4Windows/issues/198).
+- Collapse trigger groups by default and remember which groups you open. Touchpad, Stick directions and Swipe and tilt use two columns when space allows.
+- Keep **Customize Overview** the same width when changing cards in the reorder picker.
+- Open Getting started and Troubleshooting on the documentation site from **Controller/Driver Setup**. Add VIIPER debug logging and Controller timing diagnostics to **Settings > Updates & tools**.
+- Document confirmed operation on 64-bit Windows 10 Home and Pro 22H2. Thanks to [@VenomCARNAGE122](https://github.com/VenomCARNAGE122) for sharing a Windows 10 Pro 22H2 report in [#138](https://github.com/Pav-Osmolski/DS4Windows/issues/138).
+
+This release bundles [VIIPER 0.1.23](https://github.com/Pav-Osmolski/VIIPER/releases/tag/v0.1.23).
+
+### [5.0.101](https://github.com/Pav-Osmolski/DS4Windows/releases/tag/5.0.101) - 2026-12-14
+
+- Repair VIIPER authentication (401) on installed copies when DS4Windows and the elevated backend run under different Windows accounts. Existing installations can repair the key with administrator approval. Skip startup task prompts that cannot succeed with a separate administrator account. Thanks to [u/Tetsujin_MK](https://www.reddit.com/user/Tetsujin_MK/) for [reporting the error](https://www.reddit.com/r/DS4Windows/comments/1y6tabp/comment/19u2otxvij2yo/), sharing startup logs and testing the repair and prompts.
+- Start controller discovery as soon as VIIPER and USB/IP are ready by reusing the startup readiness result and removing the fixed one-second wait. Compress bundled artwork without changing the images. Thanks to [u/Keystone777](https://www.reddit.com/user/Keystone777/) for asking about startup time and disk usage.
+- Draw dialogs in the active theme when they first appear to prevent a bright flash. In Device Options, click the selected controller again to collapse its options.
+- Update the .NET SDK to 10.0.405 and refresh the affected installer lock files. Thanks to [@dependabot](https://github.com/apps/dependabot) for [PR #203](https://github.com/Pav-Osmolski/DS4Windows/pull/203).
+
+This release bundles [VIIPER 0.1.23](https://github.com/Pav-Osmolski/VIIPER/releases/tag/v0.1.23). See [PR #204](https://github.com/Pav-Osmolski/DS4Windows/pull/204).
+
+### [5.0.100](https://github.com/Pav-Osmolski/DS4Windows/releases/tag/5.0.100) - 2026-12-13
+
+- Restore automatic stick recalibration in **Profile Editor → Axis Config**. It reads fresh input from the editor's connected controller and saves the offset with the profile. Thanks to [@Hugs288](https://github.com/Hugs288) for reporting the error from multiple entry points in [#201](https://github.com/Pav-Osmolski/DS4Windows/issues/201).
+- Correct reversed tilt and yaw on virtual DualShock 3 output by accounting for the input driver's motion conversion. Thanks to [@HRTMC](https://github.com/HRTMC) for comparing the physical and virtual controllers and confirming the DsHidMini version in [#200](https://github.com/Pav-Osmolski/DS4Windows/issues/200).
+- Show the USB/IP driver version and readiness on its own line in **Controller/Driver Setup**.
+- Redesign **Device Options** with theme-aware switches, controller artwork, and a layout that adapts to the window width and visible options.
+- Choose a variable, one-column, or two-column layout in **Customize Overview**. Rearrange cards with drag handles or arrow buttons, and lock positions to turn off dragging.
+- Make **Profile Editor → Advanced → Audio** cards fill the page width while keeping their fields grouped on the left.
+
+This release bundles [VIIPER 0.1.23](https://github.com/Pav-Osmolski/VIIPER/releases/tag/v0.1.23).
+
 ### [5.0.99](https://github.com/Pav-Osmolski/DS4Windows/releases/tag/5.0.99) - 2026-12-13
 
 - Extend **Left Touchpad Click** and **Right Touchpad Click** to emulated DualSense and DualSense Edge. Thanks to [@HRTMC](https://github.com/HRTMC) for confirming that the DualShock 4 bindings work in Starfield and requesting the same mappings for both DualSense outputs in [#194](https://github.com/Pav-Osmolski/DS4Windows/issues/194).
@@ -89,7 +281,7 @@ This release continues to bundle [VIIPER 0.1.22](https://github.com/Pav-Osmolski
 
 ### [5.0.90](https://github.com/Pav-Osmolski/DS4Windows/releases/tag/5.0.90) - 2026-12-04
 
-- Open the macro recorder in its own resizable window, keep the recorder controls accessible at smaller sizes, and restore recording state when the editor closes. Thanks to [@helloeaw](https://github.com/helloeaw) for the detailed feedback in [#171](https://github.com/Pav-Osmolski/DS4Windows/issues/171).
+- Open the macro recorder in its own resizable window, keep the recorder controls accessible at smaller sizes, and restore recording state when the editor closes. Thanks to [@LostYellowGamer](https://github.com/LostYellowGamer) for the detailed feedback in [#171](https://github.com/Pav-Osmolski/DS4Windows/issues/171).
 - Detect Windows playback failures on the standalone USB Audio Haptics path and stop counting queued frames as successful writes after playback stops. Thanks to [@mrmetal8](https://github.com/mrmetal8) for retesting USB Audio Haptics and sharing the new logs in [#167](https://github.com/Pav-Osmolski/DS4Windows/issues/167).
 - Standardise drop-down heights and align adjacent controls while preserving the Profiles and Auto Profiles layouts. Match Audio Haptics and Trigger Lab button sizing and spacing, centre Button Mapping arrows and Appearance previews, keep controller artwork visible, and hide the empty pressure-control container. Make the Lightbar colour swatches square.
 - Match expanded drop-down rows to the standard field height and keep Appearance graphics at their original size. Profiles, Auto Profiles and the Controller map retain their existing layouts. Overview and Profile Editor now share the same emulated controller choices and order.
@@ -102,7 +294,7 @@ This release continues to bundle [VIIPER 0.1.22](https://github.com/Pav-Osmolski
 
 - Added an optional Gyro Calibration shortcut to the Overview footer. Enable it in Customize. Thanks to [@pawrequest](https://github.com/pawrequest) for the request. [#173](https://github.com/Pav-Osmolski/DS4Windows/issues/173)
 - Show and log the result of manual gyro calibration from Overview and the Profile Editor. Thanks to [@pawrequest](https://github.com/pawrequest) for the feedback request. [#174](https://github.com/Pav-Osmolski/DS4Windows/issues/174)
-- Added local OSC mapped button commands so companion tools can run the active profile’s remaps and macros. Thanks to [@helloeaw](https://github.com/helloeaw) for the request and test script. [#172](https://github.com/Pav-Osmolski/DS4Windows/issues/172)
+- Added local OSC mapped button commands so companion tools can run the active profile’s remaps and macros. Thanks to [@LostYellowGamer](https://github.com/LostYellowGamer) for the request and test script. [#172](https://github.com/Pav-Osmolski/DS4Windows/issues/172)
 - Fixed a crash when selecting the DualShock 3 controller map, placed it above DualShock 4, and aligned the hover outlines and mouse targets in both the controller map and button editor.
 
 - Added virtual DualShock 3 output with native button pressure remapping, configurable pressure layers for digital controllers, and new controller artwork. Thanks to [@eVenent](https://github.com/eVenent) for the proposal and pressure-layer examples. [#168](https://github.com/Pav-Osmolski/DS4Windows/issues/168)
@@ -119,8 +311,8 @@ This release bundles [VIIPER 0.1.21](https://github.com/Pav-Osmolski/VIIPER/rele
 
 ### [5.0.87](https://github.com/Pav-Osmolski/DS4Windows/releases/tag/5.0.87) - 2026-11-28
 
-- Preserve short virtual DualShock 4 button and D-pad presses through DS4Windows and VIIPER. A quick release no longer replaces an unread press while both are queued. Games can still require a longer hold. Thanks to [@helloeaw](https://github.com/helloeaw) for the macro report in [#152](https://github.com/Pav-Osmolski/DS4Windows/issues/152).
-- Stop stick-to-mouse movement when the current stick reading enters the profile's dead zone, even if Fuzz or anti-snapback still holds an earlier position. Thanks to [@helloeaw](https://github.com/helloeaw) for the camera spin follow-up in [#152](https://github.com/Pav-Osmolski/DS4Windows/issues/152).
+- Preserve short virtual DualShock 4 button and D-pad presses through DS4Windows and VIIPER. A quick release no longer replaces an unread press while both are queued. Games can still require a longer hold. Thanks to [@LostYellowGamer](https://github.com/LostYellowGamer) for the macro report in [#152](https://github.com/Pav-Osmolski/DS4Windows/issues/152).
+- Stop stick-to-mouse movement when the current stick reading enters the profile's dead zone, even if Fuzz or anti-snapback still holds an earlier position. Thanks to [@LostYellowGamer](https://github.com/LostYellowGamer) for the camera spin follow-up in [#152](https://github.com/Pav-Osmolski/DS4Windows/issues/152).
 - Restore Permanent output reservations to their saved rows, including rows 5–8, and avoid reusing a failed virtual output. Permanent Xbox One / Series reservations keep their row and create a fresh virtual controller when a matching physical controller reconnects.
 
 This release bundles [VIIPER 0.1.21](https://github.com/Pav-Osmolski/VIIPER/releases/tag/v0.1.21).
@@ -145,7 +337,7 @@ This release continues to bundle [VIIPER 0.1.20](https://github.com/Pav-Osmolski
 
 #### Controller fixes
 
-- Match VIIPER’s handling of UTF-8 key files. For Xbox One / Series output, the log now distinguishes a rejected authentication key from a controller creation conflict and gives repair guidance when the backend confirms it was started without Xbox One / Series support. Thanks to [@Deepfake66](https://github.com/Deepfake66) for the logs in [#157](https://github.com/Pav-Osmolski/DS4Windows/issues/157).
+- Match VIIPER’s handling of UTF-8 key files. For Xbox One / Series output, the log now distinguishes a rejected authentication key from a controller creation conflict and gives repair guidance when the backend confirms it was started without Xbox One / Series support. Thanks to [@bebezinho-nori](https://github.com/bebezinho-nori) for the logs in [#157](https://github.com/Pav-Osmolski/DS4Windows/issues/157).
 - Show the DualSense Edge rear paddles on the Profile Editor map, identify controls edited from the mapping list and allow other inputs to target the paddles and Fn buttons on virtual DualSense Edge output. Thanks to [@gubbywumpus](https://github.com/gubbywumpus) for [#159](https://github.com/Pav-Osmolski/DS4Windows/issues/159).
 - Continue legacy Joy-Con startup when the controller returns missing or invalid calibration data. DS4Windows uses factory data when available or falls back to nominal calibration and explains the fallback in the log. Thanks to [@aidenbaek579-png](https://github.com/aidenbaek579-png) for the MOBAPAD M12-HD traces in [#161](https://github.com/Pav-Osmolski/DS4Windows/issues/161).
 
@@ -170,8 +362,8 @@ Implemented in [DS4Windows PR #24](https://github.com/Pav-Osmolski/DS4Windows/pu
 ### [5.0.82](https://github.com/Pav-Osmolski/DS4Windows/releases/tag/5.0.82) - 2026-11-24
 
 - Start portable VIIPER on available loopback ports when Windows reserves its default ports, and use the selected endpoints for readiness checks, repair and controller output.
-- Apply the current profile's debounce duration when a Special Action switches profiles, and optionally override it for individual digital buttons in the mapping dialog. Thanks to [@helloeaw](https://github.com/helloeaw) for [#150](https://github.com/Pav-Osmolski/DS4Windows/issues/150) and [#149](https://github.com/Pav-Osmolski/DS4Windows/issues/149).
-- Keep the profile editor separate from the live profile slot, show the parent and temporary profile together during a held Special Action switch, and stop stick-to-mouse output when the physical stick recentres. Use higher-resolution macro waits and submit mixed keyboard and controller steps in order within DS4Windows. Thanks to [@helloeaw](https://github.com/helloeaw) for [#152](https://github.com/Pav-Osmolski/DS4Windows/issues/152).
+- Apply the current profile's debounce duration when a Special Action switches profiles, and optionally override it for individual digital buttons in the mapping dialog. Thanks to [@LostYellowGamer](https://github.com/LostYellowGamer) for [#150](https://github.com/Pav-Osmolski/DS4Windows/issues/150) and [#149](https://github.com/Pav-Osmolski/DS4Windows/issues/149).
+- Keep the profile editor separate from the live profile slot, show the parent and temporary profile together during a held Special Action switch, and stop stick-to-mouse output when the physical stick recentres. Use higher-resolution macro waits and submit mixed keyboard and controller steps in order within DS4Windows. Thanks to [@LostYellowGamer](https://github.com/LostYellowGamer) for [#152](https://github.com/Pav-Osmolski/DS4Windows/issues/152).
 
 Implemented in [PR #153](https://github.com/Pav-Osmolski/DS4Windows/pull/153).
 
@@ -233,7 +425,7 @@ Implemented in [PR #137](https://github.com/Pav-Osmolski/DS4Windows/pull/137).
 
 ### [5.0.74](https://github.com/Pav-Osmolski/DS4Windows/releases/tag/5.0.74) - 2026-11-16
 
-- Restore DS5 Bridge attribution for inherited Audio Haptics processing/settings, Trigger Lab settings and percentage mapping, and process-loopback activation. Include the full AGPL v3 text and modification notice in the app and release packages, show both GPL/AGPL licences offline in About, and restore the DS5 Bridge artwork-adaptation credit. Thanks to [@up2urheadlights](https://github.com/up2urheadlights) and [@SundayMoments](https://github.com/SundayMoments) for [discussion #126](https://github.com/Pav-Osmolski/DS4Windows/discussions/126).
+- Restore DS5 Bridge attribution for inherited Audio Haptics processing/settings, Trigger Lab settings and percentage mapping, and process-loopback activation. Include the full AGPL v3 text and modification notice in the app and release packages, show both GPL/AGPL licences offline in About, and restore the DS5 Bridge artwork-adaptation credit. Thanks to [@up2urheadlights](https://github.com/up2urheadlights) and [@SundayMoments](https://github.com/SundayMoments) for raising the attribution concerns addressed in [PR #134](https://github.com/Pav-Osmolski/DS4Windows/pull/134).
 - Restore the inherited DS5 Bridge speaker-stage and frontend-inspiration acknowledgements, plus PadForge encoder-configuration and DS5Dongle transport-reference credits. Acknowledge [@SundayMoments](https://github.com/SundayMoments), [@hifihedgehog](https://github.com/hifihedgehog), [@awalol](https://github.com/awalol), and [@AL2009man](https://github.com/AL2009man) for DS5 Bridge, PadForge, DS5Dongle and Gamepad Asset Pack respectively. The original artwork MIT notice remains intact; reference work is distinguished from confirmed source derivation. See [PR #134](https://github.com/Pav-Osmolski/DS4Windows/pull/134).
 
 ### [5.0.73](https://github.com/Pav-Osmolski/DS4Windows/releases/tag/5.0.73) - 2026-11-15

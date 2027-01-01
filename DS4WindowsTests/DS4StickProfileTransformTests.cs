@@ -9,9 +9,10 @@ public sealed class DS4StickProfileTransformTests
     [TestMethod]
     [DataRow(0)] [DataRow(1)] [DataRow(2)] [DataRow(3)] [DataRow(4)]
     [DataRow(5)] [DataRow(6)] [DataRow(7)] [DataRow(8)] [DataRow(9)]
-    public void DeadzoneAndOuterMatchFrozenLegacyByteGrid(int variant)
+    public void DeadzoneAndOuterWithoutAntiDeadzoneMatchFrozenLegacyByteGrid(int variant)
     {
         StickDeadZoneInfo mod = Settings(variant);
+        mod.antiDeadZone = mod.xAxisDeadInfo.antiDeadZone = mod.yAxisDeadInfo.antiDeadZone = 0;
         var expected = new DS4State();
         for (int rawX = 0; rawX < 256; rawX++)
         for (int rawY = 0; rawY < 256; rawY++)
@@ -128,7 +129,8 @@ public sealed class DS4StickProfileTransformTests
             Assert.AreEqual(expected, x.ProfileCoordinate, 1e-10, $"Mode {mode}, unit {signedUnit}");
             Assert.AreEqual(128.0, y.ProfileCoordinate, 1e-12);
             Assert.IsTrue(x.IsHighResolution);
-            Assert.AreEqual(!axial && mode != 0, y.IsHighResolution);
+            // Both Linear and the diagonal custom curve preserve the other axis verbatim.
+            Assert.AreEqual(!axial && mode is > 0 and < 6, y.IsHighResolution);
         }
     }
 
@@ -177,6 +179,57 @@ public sealed class DS4StickProfileTransformTests
             DS4StickProfileTransform.ApplyOutputCurve(mod, 6, curve, ref x, ref y);
             checksum += x.ProfileCoordinate + y.ProfileCoordinate + outer;
         }
+    }
+
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(20)]
+    [DataRow(50)]
+    public void VerticalAssistPreservesDiagonalsAndMonotonicHorizontalControl(int percent)
+    {
+        for (int y = 0; y <= 255; ++y)
+        {
+            int previous = -1;
+            var vertical = DS4MappedStickAxis.FromLegacy((byte)y);
+            double dy = Math.Abs(y - 128) / (y < 128 ? 128d : 127d);
+            for (int x = 0; x <= 255; ++x)
+            {
+                var horizontal = DS4MappedStickAxis.FromLegacy((byte)x);
+                double dx = Math.Abs(x - 128) / (x < 128 ? 128d : 127d);
+                double scale = DS4StickProfileTransform.VerticalAssistScale(percent, horizontal, vertical);
+                DS4StickProfileTransform.ApplyVerticalAssist(ref horizontal, scale);
+                int actual = horizontal.LegacyValue;
+                if ((percent == 0 || dy <= 0.5 || dx >= dy) && actual != x ||
+                    actual < previous || actual < Math.Min(x, 128) || actual > Math.Max(x, 128))
+                    Assert.Fail($"Unexpected X {actual} for {x}, {y} at {percent}%");
+                previous = actual;
+            }
+        }
+    }
+
+    [TestMethod]
+    [DataRow(-1, -1)]
+    [DataRow(-1, 1)]
+    [DataRow(1, -1)]
+    [DataRow(1, 1)]
+    public void VerticalAssistWidensProgressivelyAndPreservesFractionalTravel(int sx, int sy)
+    {
+        double X(double dx, double dy)
+        {
+            int extent = sx < 0 ? -128 : 127;
+            DS4MappedStickAxis.TryFromProfileCoordinate(128 + extent * dx, out var x);
+            DS4MappedStickAxis.TryFromProfileCoordinate(128 + (sy < 0 ? -128 : 127) * dy, out var y);
+            double scale = DS4StickProfileTransform.VerticalAssistScale(20, x, y);
+            DS4StickProfileTransform.ApplyVerticalAssist(ref x, scale);
+            Assert.IsTrue(x.IsHighResolution);
+            return (x.ProfileCoordinate - 128) / extent;
+        }
+        Assert.AreEqual(0.15, X(0.15, 0.5), 1e-12);
+        Assert.AreEqual(0.075, X(0.15, 0.75), 1e-12);
+        Assert.AreEqual(0, X(0.15, 1), 1e-12);
+        Assert.AreEqual(0, X(0.2, 1), 1e-12);
+        Assert.AreEqual(0.15, X(0.3, 1), 1e-12);
+        Assert.AreEqual(0.4, X(0.4, 1), 1e-12);
     }
 
     internal static StickDeadZoneInfo NoopSettings(bool axial)

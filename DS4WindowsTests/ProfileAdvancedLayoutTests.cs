@@ -39,6 +39,7 @@ public sealed class ProfileAdvancedLayoutTests
                     var visible = pages.Children.OfType<ScrollViewer>().Where(page => page.Visibility == Visibility.Visible).ToArray();
                     Assert.AreEqual(1, visible.Length);
                     ScrollViewer page = visible[0];
+                    ThemeConsistencyValidation.AssertPageEdges(page);
                     foreach (Expander expander in Visuals(page).OfType<Expander>().ToArray()) expander.IsExpanded = true;
                     Layout(root, width);
                     if (category.Name is "profileAdvancedInputNav" or "profileAdvancedAudioNav")
@@ -79,6 +80,16 @@ public sealed class ProfileAdvancedLayoutTests
                         var output = (ComboBox)root.FindName("profileAdvancedAudioOutput");
                         var usbSpeaker = (ComboBox)root.FindName("profileAdvancedUsbSpeaker");
                         Assert.AreEqual(source.ActualWidth, output.ActualWidth, 0.1);
+                        var form = Visuals(page).OfType<ContentControl>()
+                            .Where(control => ReferenceEquals(control.Style, root.FindResource("ProfileAudioFormContent")))
+                            .ToArray();
+                        Assert.HasCount(4, form);
+                        foreach (var group in form)
+                        {
+                            var card = (Border)group.Parent;
+                            Assert.AreEqual(page.ViewportWidth, card.ActualWidth, 0.5);
+                            Assert.AreEqual(Math.Min(card.ActualWidth - 38, 722), ((FrameworkElement)group.Content).ActualWidth, 0.5);
+                        }
                         Assert.AreEqual(source.TranslatePoint(new Point(), root).X, usbSpeaker.TranslatePoint(new Point(), root).X, 0.1);
                         var processing = (ComboBox)root.FindName("profileAdvancedDynamicRange");
                         var suppression = (ComboBox)root.FindName("profileAdvancedNoiseSuppression");
@@ -101,23 +112,38 @@ public sealed class ProfileAdvancedLayoutTests
                             $"{theme}/{width}/{category.Content}: {control.Name} overflows the page.");
                     }
                     Assert.AreEqual(135, rumble.Value, "Changing categories must preserve unsaved edits.");
-                    string directory = Environment.GetEnvironmentVariable("DS4W_PROFILE_LAYOUT_ARTIFACTS");
-                    if (!string.IsNullOrEmpty(directory))
-                    {
-                        Directory.CreateDirectory(directory);
-                        var bitmap = new RenderTargetBitmap((int)width, 620, 96, 96, PixelFormats.Pbgra32);
-                        bitmap.Render(root);
-                        var encoder = new PngBitmapEncoder();
-                        encoder.Frames.Add(BitmapFrame.Create(bitmap));
-                        using var file = File.Create(Path.Combine(directory, $"{theme}-{width}-{category.Content}.png"));
-                        encoder.Save(file);
-                    }
+                    SaveLayout(root, $"{theme}-{width}-{category.Content}");
                 }
             }
             catch (Exception error) { failure = error; }
         };
         HeadlessWpfDispatcher.Invoke(thread);
         if (failure != null) ExceptionDispatchInfo.Capture(failure).Throw();
+    }
+
+    internal static void SaveLayout(FrameworkElement root, string name)
+    {
+        string directory = Environment.GetEnvironmentVariable("DS4W_PROFILE_LAYOUT_ARTIFACTS");
+        if (string.IsNullOrEmpty(directory)) return;
+        Directory.CreateDirectory(directory);
+        var bitmap = new RenderTargetBitmap((int)root.ActualWidth, (int)root.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(root);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using var file = File.Create(Path.Combine(directory, $"{name}.png"));
+        encoder.Save(file);
+    }
+
+    [TestMethod]
+    public void EmbeddedFeaturePagesFollowTheirHostInsteadOfTheWindowWidth()
+    {
+        var source = LocalizedSource.Load(SourcePath());
+        foreach (string name in new[] { "AudioHapticsControl", "TriggerLabControl" })
+        {
+            var control = source.Descendants().Single(e => e.Name.LocalName == name);
+            Assert.IsNull(control.Attribute("Width"), name);
+            Assert.AreEqual("Stretch", (string)control.Attribute("HorizontalAlignment") ?? "Stretch", name);
+        }
     }
 
     private static void AssertFieldLabelColours(Grid root, ScrollViewer page)
@@ -177,7 +203,7 @@ public sealed class ProfileAdvancedLayoutTests
         markup.SetAttributeValue(XNamespace.Xmlns + "localConvert", converters.NamespaceName);
         foreach (XElement converter in markup.Descendants().Where(e => e.Name.LocalName == "ControllerVolumePercentConverter"))
             converter.Name = converters + converter.Name.LocalName;
-        foreach (XElement editor in markup.Descendants().Where(e => e.Name.LocalName == "DualShock3PressureEditor"))
+        foreach (XElement editor in markup.Descendants().Where(e => e.Name.LocalName is "DualShock3PressureEditor" or "AudioDeviceNotice"))
             editor.Name = controls + editor.Name.LocalName;
         var strings = LocalizedSource.Load(Path.Combine(Path.GetDirectoryName(SourcePath())!, "..", "Translations", "Strings.resx"))
             .Descendants("data").ToDictionary(e => (string)e.Attribute("name"), e => e.Element("value")?.Value ?? "");
@@ -189,6 +215,12 @@ public sealed class ProfileAdvancedLayoutTests
             {
                 attribute.Value = LocalizedSource.Resolve(attribute.Value);
             }
+            else if (attribute.Value.StartsWith("{Binding ButtonPriority") ||
+                     attribute.Value.StartsWith("{Binding ElementName=buttonPriority"))
+                continue; // Exercise the real profile bindings in ButtonPriorityEditorTests.
+            else if (page == "Special Actions" && ((string)element.Attribute("Property") == "ToolTip" ||
+                attribute.Value.StartsWith("{Binding ShowEnabledOnly")))
+                continue; // Keep the full cell tooltip and the enabled-only filter binding.
             else if (attribute.Value.StartsWith("{Binding") && element.Name.LocalName != "DataTrigger" && attribute.Value != "{Binding}" && !(page is "Nintendo Options" or "NintendoSetup" && attribute.Value is "{Binding Label}" or "{Binding IsSelected}" or "{Binding ActualWidth, ElementName=switch2SetupContent}") && !(page == "Nintendo Options" && attribute.Value is "{Binding Switch2DualGyroEditor.ModeDescription}" or "{Binding Switch2DualGyroEditor.ButtonActionDescription}" or "{Binding Switch2DualGyroEditor.ButtonSelectionHint}") && !attribute.Value.Contains("ElementName=profileAdvanced") && !attribute.Value.Contains("ElementName=MuteInputOutputCheck") && !attribute.Value.Contains("ElementName=profileAxis") && !((page == "OutputSlots" || page == "Special Actions") && (attribute.Name.LocalName == "Binding" || attribute.Value.Contains("BoundInput") || attribute.Value.Contains("Active"))) && !(page == "Special Actions" && element.Name.LocalName == "DataGrid" && attribute.Name.LocalName is "ItemsSource" or "SelectedIndex" or "SelectedItem") && !(page == "ControllerReadings" && (attribute.Value.Contains("ElementName=") || attribute.Value.Contains("Source={StaticResource ForegroundColor}"))))
             {
                 if (attribute.Name.LocalName == "Text" && attribute.Value.Contains("ControllerAudioHeader")) attribute.Value = "Controller audio";
@@ -223,7 +255,7 @@ public sealed class ProfileAdvancedLayoutTests
         return root;
     }
 
-    private static void Layout(FrameworkElement root, double width)
+    internal static void Layout(FrameworkElement root, double width)
     {
         root.Measure(new Size(width, 620));
         root.Arrange(new Rect(0, 0, width, 620));
